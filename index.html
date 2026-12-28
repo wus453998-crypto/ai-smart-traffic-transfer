@@ -1108,6 +1108,7 @@ let parkingRequestId = 0;
 let currentRoutes = [];
 let selectedRouteId = null;
 let lastRouteSource = "none";
+let lastRouteMode = "none";
 let lastOrigin = null;
 let lastDestination = null;
 
@@ -2032,13 +2033,45 @@ function stopAutoReroute() {
   rerouteTimer = null;
   rerouteBusy = false;
 }
-function startAutoReroute() {
+async function refreshGoogleRouteForReroute(mode) {
+  const origin = $("origin").value.trim();
+  const destination = $("destination").value.trim();
+  const waypoint = $("waypoint").value.trim();
+  if (!origin || !destination) throw new Error("請先輸入起點與目的地。");
+  const routes = await getGoogleRoutes(origin,destination,waypoint,mode);
+  if (!routes?.length) throw new Error("Google 沒有回傳可用的即時交通路線。");
+  if (!lastOrigin || !lastDestination) {
+    [lastOrigin,lastDestination] = await Promise.all([geocode(origin),geocode(destination)]);
+  }
+  currentRoutes = routes.map(route => ({...route,cost:estimateCost(route,mode)}));
+  lastRouteSource = "google";
+  lastRouteMode = mode;
+  sortRoutes();
+  selectedRouteId = currentRoutes[0].id;
+  drawRoutes(lastOrigin,lastDestination);
+  renderRoutes();
+  selectRoute(selectedRouteId);
+}
+
+async function startAutoReroute() {
   stopAutoReroute();
-  if (!currentRoutes.length || lastRouteSource !== "google") {
-    setRerouteStatus("目前路線不是 Google 即時交通路線，無法啟用可靠的塞車監測。請先重新規劃並取得 Google 路線。");
+  const mode = getMode();
+  if (!["car","scooter"].includes(mode)) {
+    setRerouteStatus("即時塞車監測目前支援汽車與機車；大眾運輸、步行及自行車請使用轉乘或一般路線資訊。");
     $("autoRerouteToggle").checked = false;
     rerouteEnabled = false;
     return;
+  }
+  if (!currentRoutes.length || lastRouteSource !== "google" || lastRouteMode !== mode) {
+    setRerouteStatus("正在重新取得 Google 即時交通路線……");
+    try {
+      await refreshGoogleRouteForReroute(mode);
+    } catch (error) {
+      setRerouteStatus("無法取得 Google 即時交通路線，請確認 API 設定或稍後再試。" + (error.message ? ` ${error.message}` : ""));
+      $("autoRerouteToggle").checked = false;
+      rerouteEnabled = false;
+      return;
+    }
   }
   rerouteEnabled = true;
   setRerouteStatus("已啟用：每 2 分鐘檢查交通時間，符合條件時自動切換。請保持網頁開啟。");
@@ -2046,7 +2079,7 @@ function startAutoReroute() {
   checkTrafficAndReroute();
 }
 async function checkTrafficAndReroute() {
-  if (!rerouteEnabled || rerouteBusy || !currentRoutes.length || lastRouteSource !== "google") return;
+  if (!rerouteEnabled || rerouteBusy || !currentRoutes.length || lastRouteSource !== "google" || !["car","scooter"].includes(lastRouteMode)) return;
   rerouteBusy = true;
   try {
     const origin = $("origin").value.trim();
@@ -2267,6 +2300,7 @@ async function planRoutes() {
 
     if (routes?.length) {
       lastRouteSource = "google";
+      lastRouteMode = mode;
     } else {
       if (waypoint) {
         const mid = await geocode(waypoint);
@@ -2283,6 +2317,7 @@ async function planRoutes() {
         routes = await getOSRMRoutes(start,end,mode);
       }
       lastRouteSource = "osrm";
+      lastRouteMode = mode;
     }
 
     currentRoutes = routes.map(route => ({
