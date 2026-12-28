@@ -1,0 +1,2528 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 智慧交通互動地圖</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<style>
+#qrCode {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 280px;
+  margin: 0 auto 14px;
+  padding: 10px;
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+#qrCode img,
+#qrCode canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+:root {
+  --navy:#0b2340;
+  --blue:#1976f3;
+  --teal:#08b59a;
+  --ink:#17304e;
+  --muted:#6c7f95;
+  --line:#e2eaf2;
+  --bg:#f3f7fb;
+  --panel-bg:#ffffff;
+  --input-bg:#ffffff;
+}
+body.dark-mode {
+  --ink:#e7eef8;
+  --muted:#a8b7c9;
+  --line:#34465d;
+  --bg:#101a28;
+  --panel-bg:#1b293b;
+  --input-bg:#24354a;
+}
+body.dark-mode .panel,
+body.dark-mode .card { background:var(--panel-bg); color:var(--ink); border-color:var(--line); }
+body.dark-mode input, body.dark-mode select { background:var(--input-bg); color:var(--ink); border-color:var(--line); }
+body.dark-mode .user-mode-btn,
+body.dark-mode .choice,
+body.dark-mode .map-controls button,
+body.dark-mode .forecast-tabs button { background:#293d55;color:#e4edf8;border-color:#40556d; }
+body.dark-mode .user-mode-btn.active,
+body.dark-mode .choice.active,
+body.dark-mode .forecast-tabs button.active { background:#174b83;color:#fff;border-color:#4c91dc; }
+body.dark-mode .metric { background:#223248;border-color:var(--line); }
+body.dark-mode .map-status { background:#263d56;color:#d9eaff; }
+body.dark-mode .route-card { border-color:var(--line); }
+body.dark-mode .route-card.selected { background:#203b59; }
+body.dark-mode #forecastContent { color:#c4d1df !important; }
+
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  font-family:Arial,"Noto Sans TC",sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+}
+header {
+  background:linear-gradient(120deg,#0b2340,#14549b);
+  color:white;
+  padding:22px 4%;
+}
+.brand { display:flex; align-items:center; gap:13px; }
+.logo {
+  width:48px;height:48px;border-radius:14px;
+  background:#ffffff20;display:grid;place-items:center;font-size:27px;
+}
+h1 { margin:0;font-size:24px; }
+header p { margin:7px 0 0;color:#d6e7ff;font-size:14px; }
+main {
+  max-width:1600px;margin:20px auto;padding:0 18px;
+  display:grid;grid-template-columns:300px minmax(350px,1fr) 310px;gap:16px;
+}
+.panel,.card {
+  background:white;border:1px solid var(--line);
+  border-radius:15px;padding:17px;
+  box-shadow:0 4px 15px #15375a0a;
+}
+.panel h2,.card h2 { font-size:17px;margin:0 0 14px; }
+.section { margin-bottom:19px; }
+label { display:block;font-size:13px;font-weight:700;margin-bottom:7px; }
+input,select {
+  width:100%;padding:11px;border:1px solid #d6e0eb;
+  border-radius:9px;font-size:14px;background:white;color:var(--ink);
+}
+button {
+  border:0;border-radius:9px;padding:10px 12px;
+  cursor:pointer;font-size:13px;font-weight:700;
+}
+button:disabled { opacity:.5;cursor:not-allowed; }
+.mode-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:7px; }
+.user-mode-btn,.choice {
+  background:#f0f5fa;color:#35516e;border:1px solid #e0e8f0;
+}
+.user-mode-btn.active,.choice.active {
+  background:#e6f1ff;color:#1265d5;border-color:#8bbcff;
+}
+#user-mode-message {
+  background:#edf6ff;color:#28567e;padding:10px;
+  border-radius:9px;font-size:13px;line-height:1.6;margin-top:9px;
+}
+#foreigner-language-box { display:block;margin-top:12px; }
+.button-row { display:flex;gap:6px;flex-wrap:wrap; }
+.button-row button { flex:1; }
+.radio-list { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+.radio-list label {
+  display:flex;align-items:center;gap:7px;
+  border:1px solid var(--line);border-radius:8px;padding:9px;
+  font-weight:400;margin:0;
+}
+.radio-list input { width:auto; }
+.transfer-planner { margin-top:12px; padding:12px; border:1px solid #cfe2fb; border-radius:11px; background:#f7fbff; }
+.transfer-planner h3 { margin:0 0 7px; font-size:15px; }
+.transfer-planner p { margin:0 0 10px; color:var(--muted); font-size:12px; line-height:1.6; }
+body.dark-mode .transfer-planner { background:#20364e; border-color:#365779; }
+.range-line { display:flex;justify-content:space-between;font-size:13px; }
+input[type=range] { padding:0; }
+.primary {
+  width:100%;background:var(--blue);color:white;
+  padding:13px;font-size:15px;
+}
+#realMap {
+  height:470px;width:100%;border-radius:12px;
+  background:#e7eef5;z-index:1;
+}
+.map-status {
+  background:#eff6ff;color:#28567e;padding:10px;
+  border-radius:9px;margin-bottom:10px;font-size:13px;
+}
+.legend { display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin:12px 0; }
+.dot { display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px; }
+.map-controls { display:flex;gap:7px;margin-top:10px; }
+.map-controls button { background:#edf3f8;color:#31516f; }
+.score { font-size:13px;color:#47729b;margin-bottom:8px; }
+.metrics {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:9px;margin-top:14px;
+}
+.metric {
+  background:#f7f9fc;border:1px solid var(--line);
+  padding:12px;border-radius:10px;
+}
+.metric small { display:block;color:var(--muted);font-size:12px; }
+.metric strong { display:block;margin-top:6px;font-size:17px; }
+.forecast-tabs { display:flex;gap:6px;margin-bottom:10px; }
+.forecast-tabs button { background:#edf3f8;color:#36516d; }
+.forecast-tabs button.active { background:#dcecff;color:#1265d5; }
+.route-card {
+  border:1px solid var(--line);border-radius:11px;
+  padding:13px;margin-bottom:10px;cursor:pointer;
+}
+.route-card.selected { border:2px solid var(--blue);background:#f5faff; }
+.route-card h3 { font-size:14px;margin:0 0 8px; }
+.route-info { display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:5px 0; }
+.route-note { font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px; }
+.parking-list { display:grid;gap:9px;max-height:310px;overflow:auto;padding-right:3px; }
+.parking-item { border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--panel-bg); }
+.parking-item h3 { margin:0 0 6px;font-size:14px; }
+.parking-meta { color:var(--muted);font-size:12px;line-height:1.65; }
+.parking-pin { background:#7b3fc8;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0006; }
+.tag {
+  display:inline-block;padding:4px 7px;border-radius:6px;
+  background:#e8f3ff;color:#1764b3;font-size:11px;
+}
+footer { text-align:center;padding:22px;color:#8191a3;font-size:12px; }
+#toast {
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#102b49;color:white;padding:12px 18px;
+  border-radius:10px;display:none;z-index:9999;font-size:13px;
+  max-width:90%;text-align:center;
+}
+
+.ai-reasoning { margin-top:14px;padding:13px;border:1px solid #d8c9f4;border-radius:11px;background:#faf7ff;color:var(--ink); }
+.ai-reasoning summary { cursor:pointer;font-weight:700;color:#7041a5;font-size:14px; }
+.ai-reasoning #aiReasoningContent { margin-top:10px;font-size:13px;line-height:1.75; }
+.ai-reasoning .thinking-step { padding:9px 10px;margin:7px 0;border-radius:8px;background:var(--panel-bg);border:1px solid var(--line); }
+.ai-reasoning .thinking-step strong { display:block;margin-bottom:3px; }
+body.dark-mode .ai-reasoning { background:#29233a;border-color:#594477; }
+body.dark-mode .ai-reasoning summary { color:#d5b7ff; }
+
+@media(max-width:1100px) {
+  main { grid-template-columns:280px 1fr; }
+  .right-panel { grid-column:1/-1; }
+}
+@media(max-width:720px) {
+  main { grid-template-columns:1fr;padding:0 10px; }
+  #realMap { height:380px; }
+  .metrics { grid-template-columns:repeat(2,1fr); }
+  header { padding:18px; }
+  h1 { font-size:20px; }
+}
+
+/* 修復網站左右版面 */
+html, body {
+  direction: ltr !important;
+}
+
+body {
+  text-align: left;
+}
+
+.main-layout,
+.main-container,
+.layout,
+.dashboard,
+.app-layout {
+  direction: ltr !important;
+  flex-direction: row !important;
+}
+
+/* 確保地圖不會被反轉 */
+#realMap {
+  direction: ltr !important;
+  transform: none !important;
+}
+
+
+#mapCard.fullscreen-map {
+  position:fixed; inset:0; z-index:5000; border-radius:0; margin:0 !important;
+  overflow:auto; padding:16px; background:var(--panel-bg);
+}
+#mapCard.fullscreen-map #realMap { height:calc(100vh - 190px); min-height:300px; }
+#mapCard.fullscreen-map .map-status { margin-top:8px; }
+#themeToggle { margin-left:auto; background:#ffffff20;color:white;border:1px solid #ffffff55; }
+.header-tools { margin-left:auto; display:flex; gap:8px; }
+.inline-tools { display:flex; gap:7px; margin-top:8px; }
+.inline-tools button { background:#e8f1fb;color:#245078; }
+body.dark-mode .inline-tools button { background:#293d55;color:#e4edf8; }
+#arrivalMetric strong { font-size:15px; }
+
+/* Google Maps 導航入口 */
+.navigation-panel { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; padding:12px; border:1px solid #cfe2fb; border-radius:11px; background:#f1f7ff; }
+.navigation-panel #startNavigation { background:#138a52;color:#fff;padding:12px 18px;font-size:15px; }
+.nav-live { display:none;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px; }
+.nav-live.active { display:grid; }
+.nav-stat { background:#fff;border:1px solid #d9e7f4;border-radius:9px;padding:9px;min-width:0; }
+.nav-stat strong { display:block;font-size:19px;color:#1265d5;overflow-wrap:anywhere; }
+.nav-stat small { color:#60758b;font-size:11px; }
+#navInstruction { grid-column:1/-1;background:#12385e;color:#fff;border-radius:10px;padding:13px;font-size:16px;font-weight:700;line-height:1.5; }
+.nav-actions { display:flex;gap:7px;flex-wrap:wrap;grid-column:1/-1; }
+.nav-actions button { background:#e3edf8;color:#173b5c; }
+.nav-user-marker { width:24px;height:24px;border:3px solid white;border-radius:50%;background:#1685ff;box-shadow:0 1px 8px #1238;position:relative; }
+.nav-user-marker:after { content:'';position:absolute;left:4px;top:-11px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:13px solid #1685ff; }
+@media(max-width:600px){.nav-live{grid-template-columns:repeat(2,minmax(0,1fr));}#navInstruction{font-size:14px;}}
+#startNavigation { background:#16834a; color:#fff; padding:13px 20px; font-size:15px; }
+#startNavigation:not(:disabled):hover { background:#116b3c; }
+#navigationHint { color:#42617f; font-size:12px; line-height:1.5; }
+body.dark-mode .navigation-panel { background:#20364e; border-color:#365779; }
+body.dark-mode #navigationHint { color:#c4d7eb; }
+
+@media(max-width:720px) {
+  #mapCard.fullscreen-map { padding:10px; }
+  #mapCard.fullscreen-map #realMap { height:calc(100vh - 210px); }
+}
+
+/* 機車天氣與抵達提醒 */
+#rideWeatherCard { margin-top:14px; }
+.ride-alert { border-radius:11px; padding:13px; line-height:1.65; font-size:13px; }
+.ride-alert.safe { background:#edf8f1; color:#17643a; border:1px solid #ccebd7; }
+.ride-alert.warn { background:#fff4e8; color:#8a4b08; border:1px solid #f4d2a9; }
+.ride-alert.neutral { background:#eef5fc; color:#315675; border:1px solid #d6e6f5; }
+body.dark-mode .ride-alert.safe { background:#193b2b;color:#bcebd0;border-color:#285c41; }
+body.dark-mode .ride-alert.warn { background:#49331d;color:#ffdaa9;border-color:#76512a; }
+body.dark-mode .ride-alert.neutral { background:#20384e;color:#c9e2fa;border-color:#365a79; }
+.ride-tools { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.ride-tools button { background:#e8f1fb;color:#245078; }
+body.dark-mode .ride-tools button { background:#293d55;color:#e4edf8; }
+.ride-weather-point { padding:8px 0; border-bottom:1px solid var(--line); }
+.ride-weather-point:last-child { border-bottom:0; }
+
+
+/* QR Code 彈出視窗 */
+.qr-modal {
+  display:none; position:fixed; inset:0; z-index:10000;
+  background:rgba(5,15,30,.72); padding:20px;
+  align-items:center; justify-content:center;
+}
+.qr-modal.show { display:flex; }
+.qr-dialog {
+  width:min(92vw,420px); background:var(--panel-bg); color:var(--ink);
+  border:1px solid var(--line); border-radius:18px; padding:22px;
+  box-shadow:0 18px 60px #0005; text-align:center; position:relative;
+}
+.qr-dialog h2 { margin:0 34px 8px; font-size:20px; }
+.qr-dialog p { color:var(--muted); font-size:13px; margin:0 0 16px; }
+.qr-image {
+  display:block; width:min(100%,320px); height:auto; margin:0 auto;
+  background:#fff; border-radius:8px; padding:8px;
+  image-rendering:pixelated;
+}
+.qr-close {
+  position:absolute; right:14px; top:12px; width:36px; height:36px;
+  padding:0; font-size:23px; background:var(--bg); color:var(--ink);
+}
+@media(max-width:720px) {
+  .header-tools { gap:6px; }
+  .header-tools button { padding:8px 9px; font-size:12px; }
+}
+
+
+/* 使用者體驗升級：快速提示、無障礙與手機導航 */
+.quick-guide{padding:11px 12px;margin:0 0 14px;border-radius:10px;background:#edf6ff;border:1px solid #d4e7fb;color:#234d73;font-size:13px;line-height:1.65}
+.quick-guide strong{display:block;margin-bottom:3px}
+.access-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.access-tools button{background:#ffffff20;color:#fff;border:1px solid #ffffff66;padding:8px 10px}
+body.large-text{font-size:18px}
+body.large-text label,body.large-text input,body.large-text select,body.large-text button,body.large-text .route-info,body.large-text .route-note{font-size:1.08em}
+body.large-text .panel h2,body.large-text .card h2{font-size:19px}
+body.high-contrast{--ink:#071626;--muted:#34485e;--line:#8295a8;--bg:#fff;--panel-bg:#fff;--input-bg:#fff}
+body.high-contrast button,body.high-contrast input,body.high-contrast select{border:2px solid #26394d}
+body.high-contrast .map-status,body.high-contrast .quick-guide{border:2px solid #173b5d}
+body.dark-mode.high-contrast{--ink:#fff;--muted:#e1eaf5;--line:#d2dfed;--bg:#000;--panel-bg:#101820;--input-bg:#101820}
+body.dark-mode .quick-guide{background:#20384e;color:#e6f2ff;border-color:#426483}
+.ai-reason{margin-top:14px;line-height:1.65}
+.ai-reason .reason-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ai-reason .reason-row:last-child{border-bottom:0}
+.cost-breakdown{margin-top:10px;padding:11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.65}
+.cost-breakdown strong{color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffad32;outline-offset:2px}
+@media(max-width:720px){
+  main{gap:10px;margin:10px auto}
+  .panel,.card{padding:13px;border-radius:12px}
+  #realMap{height: min(52vh,390px);min-height:270px}
+  .map-controls button{flex:1;min-height:44px}
+  .navigation-panel{align-items:stretch}
+  .navigation-panel #startNavigation,.navigation-panel #stopNavigation{width:100%;min-height:48px}
+  .nav-live.active{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #navInstruction{font-size:17px;min-height:64px}
+  #plan{position:sticky;bottom:8px;z-index:20;box-shadow:0 4px 18px #0b234055;min-height:50px}
+  .header-tools{width:100%;margin:10px 0 0;flex-wrap:wrap}
+  .header-tools button{flex:1;min-height:42px}
+  .brand{flex-wrap:wrap}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">🚘</div>
+    <div>
+      <h1 data-i18n="title">AI 智慧交通互動地圖</h1>
+      <p data-i18n="subtitle">全台灣 × 道路路線規劃 × AI 智慧決策推薦</p>
+    </div>
+    <div class="header-tools">
+      <button id="qrOpenBtn" type="button" style="background:#ffffff20;color:white;border:1px solid #ffffff55">▦ 我的 QR Code</button>
+      <button id="themeToggle" type="button">🌙 深色模式</button>
+      <button id="fontToggle" type="button" aria-pressed="false">A+ 大字體</button>
+      <button id="contrastToggle" type="button" aria-pressed="false">◐ 高對比</button>
+    </div>
+  </div>
+</header>
+
+<div id="qrModal" class="qr-modal" role="dialog"
+     aria-modal="true" aria-labelledby="qrModalTitle">
+  <div class="qr-dialog">
+    <button id="qrCloseBtn" class="qr-close"
+            type="button" aria-label="關閉">×</button>
+
+    <h2 id="qrModalTitle">📱 AI 智慧交通 QR Code</h2>
+
+    <p>使用手機相機掃描，即可開啟公開網站</p>
+
+    <div id="qrCode"></div>
+
+    <p>公開網站網址：</p>
+    <a id="qrPublicUrl"
+       href="https://ai-smart-traffic-b71p.onrender.com/"
+       target="_blank"
+       rel="noopener">
+      https://ai-smart-traffic-b71p.onrender.com/
+    </a>
+  </div>
+</div>
+
+<main>
+  <aside class="panel">
+    <div class="quick-guide" role="note">
+      <strong>👋 三步驟開始規劃</strong>
+      ① 輸入起點與目的地　② 選擇交通方式　③ 點選「開始 AI 路線分析」。
+      不確定怎麼選？先保留預設值即可。
+    </div>
+    <div class="section">
+      <h2 data-i18n="userMode">使用者模式</h2>
+      <div class="mode-grid">
+        <button class="user-mode-btn active" data-user-mode="student">🎓 <span data-i18n="student">學生</span></button>
+        <button class="user-mode-btn" data-user-mode="worker">💼 <span data-i18n="worker">上班族</span></button>
+        <button class="user-mode-btn" data-user-mode="foreigner">🌍 <span data-i18n="foreigner">外籍人士</span></button>
+      </div>
+      <div id="user-mode-message">🎓 學生模式已啟用：優先推薦省錢的大眾運輸方式</div>
+
+      <div id="foreigner-language-box">
+        <label for="language-select" data-i18n="chooseLanguage">選擇介面語言</label>
+        <select id="language-select">
+          <option value="zh-TW">繁體中文</option>
+          <option value="zh-CN">简体中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="th">ไทย</option>
+          <option value="id">Bahasa Indonesia</option>
+          <option value="ms">Bahasa Melayu</option>
+          <option value="fil">Filipino</option>
+          <option value="hi">हिन्दी</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="es">Español</option>
+          <option value="pt">Português</option>
+          <option value="it">Italiano</option>
+          <option value="ru">Русский</option>
+          <option value="ar">العربية</option>
+          <option value="tr">Türkçe</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 data-i18n="routeSettings">起終點設定</h2>
+      <label for="origin" data-i18n="origin">起點</label>
+      <input id="origin" aria-label="路線起點" autocomplete="street-address" value="台北車站" placeholder="例如：台北車站">
+      <label for="destination" style="margin-top:10px" data-i18n="destination">終點</label>
+      <input id="destination" aria-label="路線目的地" autocomplete="street-address" value="台北101" placeholder="例如：台北101">
+      <div class="inline-tools">
+        <button id="swapPoints" type="button">⇅ 互換起點／終點</button>
+        <button id="goHome" type="button">🏠 一鍵回家</button>
+      </div>
+      <div style="margin-top:12px">
+        <label for="homeAddress">🏠 設定我的住家地址</label>
+        <input id="homeAddress" placeholder="輸入完整住家地址">
+        <div class="inline-tools"><button id="saveHome" type="button">儲存住家地址</button></div>
+      </div>
+      <label for="waypoint" style="margin-top:10px" data-i18n="waypoint">途經地點（選填）</label>
+      <input id="waypoint" placeholder="例如：台北市政府">
+    </div>
+
+    <div class="section">
+      <h2 data-i18n="preference">路線偏好</h2>
+      <div class="button-row" id="priorities">
+        <button class="choice active" data-priority="fast" data-i18n="fast">最快抵達</button>
+        <button class="choice" data-priority="cheap" data-i18n="cheap">最省錢</button>
+        <button class="choice" data-priority="eco" data-i18n="eco">最環保</button>
+        <button class="choice" data-priority="balanced" data-i18n="balanced">AI 綜合</button>
+        <button class="choice" data-priority="safe" data-i18n="safe">優先安全</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 data-i18n="transport">交通方式</h2>
+      <div class="radio-list" id="modes">
+        <label><input type="radio" name="mode" value="car" checked><span data-i18n="car">汽車</span></label>
+        <label><input type="radio" name="mode" value="scooter"><span data-i18n="scooter">機車</span></label>
+        <label><input type="radio" name="mode" value="transit"><span data-i18n="transit">大眾運輸</span></label>
+        <label><input type="radio" name="mode" value="bike"><span data-i18n="bike">自行車</span></label>
+        <label><input type="radio" name="mode" value="walk"><span data-i18n="walk">步行</span></label>
+      </div>
+      <div class="transfer-planner" id="transferPlannerSection">
+        <h3>🚌 交通工具轉乘規劃</h3>
+        <p>查詢真實的大眾運輸路線，整理公車、火車、捷運、步行接駁、上下車站與轉乘次數。</p>
+        <button id="planTransfers" type="button" class="primary">🔄 規劃轉乘路線</button>
+        <div id="transferResults" aria-live="polite" style="margin-top:12px"><p>尚未查詢轉乘資訊。</p></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2 data-i18n="departure">出發時間</h2>
+      <div class="button-row" id="departure">
+        <button class="choice active" data-depart="now" data-i18n="now">現在</button>
+        <button class="choice" data-depart="15">15 分鐘後</button>
+        <button class="choice" data-depart="30">30 分鐘後</button>
+        <button class="choice" data-depart="60">1 小時後</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <label for="budget" data-i18n="budget">預算上限</label>
+      <select id="budget">
+        <option value="50">NT$ 50</option>
+        <option value="100" selected>NT$ 100</option>
+        <option value="200">NT$ 200</option>
+        <option value="unlimited" data-i18n="unlimited">不限</option>
+      </select>
+    </div>
+
+    <button class="primary" id="plan" data-i18n="plan">開始 AI 路線分析</button>
+  </aside>
+
+  <section>
+    <div class="card" id="mapCard">
+      <h2 data-i18n="mapTitle">🗺️ 即時道路路線地圖</h2>
+      <div class="map-status" id="mapStatusText" data-i18n="mapReady">地圖載入中……</div>
+      <div class="map-status" style="margin-top:8px;background:#eef9f1;color:#22633b;border:1px solid #cdebd5">🚦 <label style="display:inline;margin:0;font-weight:700"><input id="autoRerouteToggle" type="checkbox" style="width:auto;vertical-align:middle;margin-right:6px">啟用塞車自動切換路線</label><div id="rerouteStatus" style="margin-top:6px;font-size:12px">尚未啟用。啟用後將定期檢查 Google 路線交通時間。</div></div>
+      <div id="realMap" role="application" aria-label="互動交通路線地圖"></div>
+      <div class="legend" aria-label="路線顏色說明">
+        <span><i class="dot" style="background:#e53935"></i><span data-i18n="fast">最快抵達</span></span>
+        <span><i class="dot" style="background:#1976d2"></i><span data-i18n="cheap">最省錢</span></span>
+        <span><i class="dot" style="background:#2e9d50"></i><span data-i18n="eco">最環保</span></span>
+        <span><i class="dot" style="background:#8e44ad"></i><span data-i18n="balanced">AI 綜合</span></span>
+        <span><i class="dot" style="background:#f28c28"></i><span data-i18n="safe">優先安全</span></span>
+        <span><i class="dot" style="background:#7b3fc8"></i>🅿️</span>
+      </div>
+      <div class="map-controls">
+        <button id="zoomIn">＋</button>
+        <button id="zoomOut">－</button>
+        <button id="resetMap" data-i18n="reset">重設地圖</button>
+        <button id="fullscreenMap">⛶ 全螢幕地圖</button>
+      </div>
+      <div class="navigation-panel">
+        <button id="navigateFromHere" type="button" style="background:#1265d5;color:#fff">📍 從目前位置開始導航</button>
+        <button id="startNavigation" type="button" disabled>🚀 在本 App 開始導航</button>
+        <button id="stopNavigation" type="button" style="display:none;background:#b83232;color:white">停止導航</button>
+        <span id="navigationHint">先完成路線分析，再於本 App 內啟動 GPS 導航。</span>
+        <div class="nav-live" id="navLivePanel">
+          <div id="navInstruction">正在取得 GPS 定位…</div>
+          <div class="nav-stat"><strong id="navRemaining">--</strong><small>剩餘距離</small></div>
+          <div class="nav-stat"><strong id="navEta">--</strong><small>預估抵達</small></div>
+          <div class="nav-stat"><strong id="navSpeed">--</strong><small>目前速度</small></div>
+          <div class="nav-actions"><button id="navRecenter" type="button">📍 回到目前位置</button><button id="navVoice" type="button">🔊 語音提示：開啟</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2>🅿️ 目的地周邊停車場</h2>
+      <p id="parkingStatus" style="font-size:13px;color:var(--muted);margin:0 0 10px">規劃路線後，自動搜尋目的地 5 公里內的停車場，並盡可能顯示即時剩餘車位。</p>
+      <div id="parkingList" class="parking-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <h2 data-i18n="forecast">交通資訊預估</h2>
+      <div class="forecast-tabs" id="forecastTabs">
+        <button class="active" data-forecast="now" data-i18n="now">現在</button>
+        <button data-forecast="15">15 分鐘</button>
+        <button data-forecast="30">30 分鐘</button>
+        <button data-forecast="60">1 小時</button>
+      </div>
+      <div id="forecastContent" style="font-size:13px;color:#536b83">尚未取得路線資料</div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><small data-i18n="distance">路線距離</small><strong id="metricDistance">--</strong></div>
+      <div class="metric"><small data-i18n="duration">預估時間</small><strong id="metricTime">--</strong></div>
+      <div class="metric"><small data-i18n="cost">預估費用</small><strong id="metricCost">--</strong></div>
+      <div class="metric"><small data-i18n="dataSource">資料來源</small><strong id="metricSource">--</strong></div>
+      <div class="metric" id="arrivalMetric"><small>預計抵達時間</small><strong id="metricArrival">--</strong></div>
+    </div>
+
+    <div class="card ai-reason" id="recommendationCard" aria-live="polite">
+      <h2>🧠 推薦依據與費用分析</h2>
+      <p id="recommendationSummary" style="font-size:13px;color:var(--muted);margin:0">完成路線規劃後，這裡會說明目前路線排序的依據。</p>
+      <div id="recommendationDetails"></div>
+      <details id="aiReasoningDetails" class="ai-reasoning" open>
+        <summary>🧠 AI 分析思路｜為什麼推薦這條路線？</summary>
+        <div id="aiReasoningContent" aria-live="polite">
+          完成路線規劃並選擇「AI 綜合」後，這裡會依實際路線資料說明評估因素與推薦理由。
+        </div>
+      </details>
+      <div class="cost-breakdown" id="costBreakdown">費用為路線距離推估值，實際金額會依票價、油價、車種、停車及路況而不同；目前不代表即時報價。</div>
+      <div class="cost-breakdown" id="transportCostComparison" aria-live="polite">完成路線規劃後，可查看相同距離下各交通方式的粗估費用。</div>
+    </div>
+
+    <div class="card" id="rideWeatherCard">
+      <h2>🏍️ 機車騎乘提醒</h2>
+      <div id="rideWeatherStatus" class="ride-alert neutral">
+        選擇「機車」並完成路線規劃後，系統會依照預計出發及抵達時間檢查沿途降雨風險。
+      </div>
+      <div id="rideWeatherDetails" style="font-size:13px;margin-top:8px;color:var(--ink)"></div>
+      <div class="ride-tools">
+        <button id="checkRideWeather" type="button">🌦️ 重新檢查沿途天氣</button>
+        <button id="enableArrivalAlert" type="button">📍 開啟 GPS 抵達提醒</button>
+      </div>
+      <p id="arrivalAlertStatus" style="font-size:12px;color:var(--muted);margin:9px 0 0">
+        抵達提醒需允許定位；請保持網頁開啟，並允許瀏覽器使用定位。
+      </p>
+      <p style="font-size:11px;color:var(--muted);margin:7px 0 0">
+        天氣資料：Open-Meteo 預報。降雨機率為預報值，實際天氣可能變化；騎乘時請勿操作手機。
+      </p>
+    </div>
+  </section>
+
+  <aside class="panel right-panel">
+    <h2 data-i18n="routeCompare">路線比較</h2>
+    <label for="sortRoutes" data-i18n="sort">排序方式</label>
+    <select id="sortRoutes">
+      <option value="time" data-i18n="sortTime">時間最短</option>
+      <option value="distance" data-i18n="sortDistance">距離最短</option>
+      <option value="cost" data-i18n="sortCost">費用最低</option>
+    </select>
+    <div id="routeList" style="margin-top:14px">
+      <p style="color:#8292a4;font-size:13px" data-i18n="routePlaceholder">規劃路線後會顯示比較結果。</p>
+    </div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h2>🕘 路線歷史紀錄</h2>
+    <p style="font-size:12px;color:var(--muted)">紀錄會保存在這台裝置的瀏覽器中。</p>
+    <div id="historyList"></div>
+    <button id="clearHistory" type="button" style="width:100%;margin-top:8px;background:#fff1f1;color:#b33">清除全部歷史紀錄</button>
+  </aside>
+</main>
+
+<footer data-i18n="footer">AI 智慧交通互動地圖｜路線與費用資訊僅供規劃參考</footer>
+<div id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+
+const LANG = {
+"zh-TW": {
+title:"AI 智慧交通互動地圖",subtitle:"全台灣 × 道路路線規劃 × AI 智慧決策推薦",
+userMode:"使用者模式",student:"學生",worker:"上班族",foreigner:"外籍人士",
+chooseLanguage:"選擇介面語言",routeSettings:"起終點設定",origin:"起點",destination:"終點",waypoint:"途經地點（選填）",
+preference:"路線偏好",fast:"最快抵達",cheap:"最省錢",eco:"最環保",balanced:"AI 綜合",safe:"優先安全",
+transport:"交通方式",car:"汽車",scooter:"機車",transit:"大眾運輸",bike:"自行車",walk:"步行",
+departure:"出發時間",now:"現在",budget:"預算上限",unlimited:"不限",plan:"開始 AI 路線分析",
+mapTitle:"🗺️ 即時道路路線地圖",mapReady:"地圖已載入，請輸入起點與終點。",
+routeOne:"推薦路線",routeTwo:"替代路線",routeThree:"其他路線",reset:"重設地圖",
+
+forecast:"交通資訊預估",distance:"路線距離",duration:"預估時間",cost:"預估費用",dataSource:"資料來源",
+routeCompare:"路線比較",sort:"排序方式",sortTime:"時間最短",sortDistance:"距離最短",sortCost:"費用最低",
+routePlaceholder:"規劃路線後會顯示比較結果。",footer:"AI 智慧交通互動地圖｜路線與費用資訊僅供規劃參考",
+loading:"正在規劃路線……",noRoute:"找不到路線，請確認地點名稱。",minutes:"分鐘",km:"公里",
+studentMsg:"🎓 學生模式已啟用：優先推薦省錢的大眾運輸方式",
+workerMsg:"💼 上班族模式已啟用：優先推薦快速抵達的路線",
+foreignerMsg:"🌍 外籍人士模式已啟用：提供多語言介面與交通資訊",
+recommended:"AI 推薦",alternative:"替代路線",estimated:"估算",google:"Google 路線",osrm:"道路路線服務",
+demo:"展示資料",noAI:"目前無法取得 AI 分析，請確認 Gemini API 設定。",
+trafficLimit:"目前沒有取得可用的即時車流資料，時間為路線服務估算。",
+routeError:"路線規劃失敗",aiError:"AI 分析暫時無法使用"
+},
+"zh-CN": {
+title:"AI 智能交通互动地图",subtitle:"全台湾 × 道路路线规划 × AI 智能决策推荐",
+userMode:"用户模式",student:"学生",worker:"上班族",foreigner:"外国人士",chooseLanguage:"选择界面语言",
+routeSettings:"起终点设置",origin:"起点",destination:"终点",waypoint:"途经地点（选填）",
+preference:"路线偏好",fast:"最快抵达",cheap:"最省钱",eco:"最环保",balanced:"AI 综合",safe:"优先安全",
+transport:"交通方式",car:"汽车",scooter:"摩托车",transit:"公共交通",bike:"自行车",walk:"步行",
+departure:"出发时间",now:"现在",budget:"预算上限",unlimited:"不限",plan:"开始 AI 路线分析",
+mapTitle:"🗺️ 道路路线地图",mapReady:"地图已加载，请输入起点和终点。",
+routeOne:"推荐路线",routeTwo:"替代路线",routeThree:"其他路线",reset:"重置地图",
+
+forecast:"交通信息预估",distance:"路线距离",duration:"预计时间",cost:"预计费用",dataSource:"数据来源",
+routeCompare:"路线比较",sort:"排序方式",sortTime:"时间最短",sortDistance:"距离最短",sortCost:"费用最低",
+routePlaceholder:"规划路线后将显示比较结果。",footer:"AI 智能交通互动地图｜路线与费用信息仅供参考",
+loading:"正在规划路线……",noRoute:"找不到路线，请确认地点名称。",minutes:"分钟",km:"公里",
+studentMsg:"🎓 学生模式：优先推荐经济实惠的公共交通",
+workerMsg:"💼 上班族模式：优先推荐快速抵达的路线",
+foreignerMsg:"🌍 外国人士模式：提供多语言界面与交通信息",
+recommended:"AI 推荐",alternative:"替代路线",estimated:"估算",google:"Google 路线",osrm:"道路路线服务",
+demo:"演示数据",noAI:"暂时无法取得 AI 分析，请检查 Gemini API 设置。",
+trafficLimit:"目前没有可用的实时交通数据，时间为路线服务估算。",
+routeError:"路线规划失败",aiError:"AI 分析暂时无法使用"
+},
+en: {
+title:"AI Smart Traffic Map",subtitle:"Taiwan-wide road routing and AI recommendations",
+userMode:"User mode",student:"Student",worker:"Commuter",foreigner:"International visitor",
+chooseLanguage:"Interface language",routeSettings:"Route settings",origin:"Origin",destination:"Destination",
+waypoint:"Waypoint (optional)",preference:"Route preference",fast:"Fastest",cheap:"Lowest cost",
+eco:"Eco-friendly",balanced:"AI balanced",safe:"Safety first",transport:"Transport",
+car:"Car",scooter:"Scooter",transit:"Public transit",bike:"Bicycle",walk:"Walk",
+departure:"Departure",now:"Now",budget:"Budget limit",unlimited:"Unlimited",plan:"Analyze routes with AI",
+mapTitle:"🗺️ Road route map",mapReady:"Map loaded. Enter your origin and destination.",
+routeOne:"Recommended",routeTwo:"Alternative",routeThree:"Other route",reset:"Reset map",
+
+forecast:"Traffic forecast",distance:"Distance",duration:"Estimated time",cost:"Estimated cost",
+dataSource:"Data source",routeCompare:"Route comparison",sort:"Sort by",sortTime:"Shortest time",
+sortDistance:"Shortest distance",sortCost:"Lowest cost",routePlaceholder:"Route comparisons will appear here.",
+footer:"AI Smart Traffic Map | Route and cost information is for reference only",
+loading:"Planning routes...",noRoute:"No route found. Please check the place names.",
+minutes:"min",km:"km",studentMsg:"🎓 Student mode: prioritizing affordable public transport",
+workerMsg:"💼 Commuter mode: prioritizing faster arrival",
+foreignerMsg:"🌍 International mode: multilingual interface and travel information",
+recommended:"AI recommended",alternative:"Alternative",estimated:"Estimated",google:"Google Routes",
+osrm:"Road routing service",demo:"Demo data",noAI:"AI analysis unavailable. Check your Gemini API settings.",
+trafficLimit:"Live traffic data is unavailable. Times are routing-service estimates.",
+routeError:"Route planning failed",aiError:"AI analysis is temporarily unavailable"
+},
+ja: {
+title:"AIスマート交通マップ",subtitle:"台湾全域の道路ルートとAIおすすめ",
+userMode:"ユーザーモード",student:"学生",worker:"会社員",foreigner:"外国人",
+chooseLanguage:"表示言語",routeSettings:"ルート設定",origin:"出発地",destination:"目的地",
+waypoint:"経由地（任意）",preference:"ルートの優先条件",fast:"最速",cheap:"最安",
+eco:"エコ",balanced:"AI総合",safe:"安全優先",transport:"交通手段",car:"車",scooter:"スクーター",
+transit:"公共交通",bike:"自転車",walk:"徒歩",departure:"出発時間",now:"現在",
+budget:"予算上限",unlimited:"制限なし",plan:"AIルート分析を開始",mapTitle:"🗺️ 道路ルートマップ",
+mapReady:"地図を読み込みました。出発地と目的地を入力してください。",
+routeOne:"おすすめ",routeTwo:"代替ルート",routeThree:"その他",reset:"地図をリセット",
+
+forecast:"交通予測",distance:"距離",duration:"予想時間",cost:"予想費用",dataSource:"データソース",
+routeCompare:"ルート比較",sort:"並べ替え",sortTime:"所要時間",sortDistance:"距離",sortCost:"費用",
+routePlaceholder:"ルートを検索すると比較結果が表示されます。",footer:"AIスマート交通マップ｜情報は参考用です",
+loading:"ルートを検索中…",noRoute:"ルートが見つかりません。場所を確認してください。",
+minutes:"分",km:"km",studentMsg:"🎓 学生モード：安い公共交通を優先",
+workerMsg:"💼 会社員モード：早く到着するルートを優先",
+foreignerMsg:"🌍 多言語表示モード",recommended:"AIおすすめ",alternative:"代替ルート",
+estimated:"推定",google:"Googleルート",osrm:"道路ルートサービス",demo:"デモデータ",
+noAI:"AI分析を利用できません。Gemini APIを確認してください。",
+trafficLimit:"リアルタイム交通情報はありません。所要時間は推定値です。",
+routeError:"ルート検索に失敗しました",aiError:"AI分析は一時的に利用できません"
+},
+ko: {
+title:"AI 스마트 교통 지도",subtitle:"대만 전역 도로 경로 및 AI 추천",
+userMode:"사용자 모드",student:"학생",worker:"직장인",foreigner:"외국인",
+chooseLanguage:"언어 선택",routeSettings:"경로 설정",origin:"출발지",destination:"도착지",
+waypoint:"경유지(선택)",preference:"경로 선호",fast:"가장 빠름",cheap:"최저 비용",
+eco:"친환경",balanced:"AI 종합",safe:"안전 우선",transport:"교통수단",car:"자동차",
+scooter:"스쿠터",transit:"대중교통",bike:"자전거",walk:"도보",departure:"출발 시간",
+now:"현재",budget:"예산 한도",unlimited:"제한 없음",plan:"AI 경로 분석 시작",
+mapTitle:"🗺️ 도로 경로 지도",mapReady:"지도가 준비되었습니다. 출발지와 도착지를 입력하세요.",
+routeOne:"추천 경로",routeTwo:"대체 경로",routeThree:"기타 경로",reset:"지도 초기화",
+
+forecast:"교통 예측",distance:"거리",duration:"예상 시간",cost:"예상 비용",dataSource:"데이터 출처",
+routeCompare:"경로 비교",sort:"정렬",sortTime:"최단 시간",sortDistance:"최단 거리",sortCost:"최저 비용",
+routePlaceholder:"경로를 검색하면 비교 결과가 표시됩니다.",footer:"AI 스마트 교통 지도｜정보는 참고용입니다",
+loading:"경로 검색 중...",noRoute:"경로를 찾을 수 없습니다.",minutes:"분",km:"km",
+studentMsg:"🎓 학생 모드: 저렴한 대중교통 우선",workerMsg:"💼 직장인 모드: 빠른 도착 우선",
+foreignerMsg:"🌍 다국어 교통 정보 모드",recommended:"AI 추천",alternative:"대체 경로",
+estimated:"예상",google:"Google 경로",osrm:"도로 경로 서비스",demo:"데모 데이터",
+noAI:"Gemini API 설정을 확인하세요.",trafficLimit:"실시간 교통 데이터가 없습니다. 시간은 예상치입니다.",
+routeError:"경로 검색 실패",aiError:"AI 분석을 일시적으로 사용할 수 없습니다."
+},
+vi: {
+title:"Bản đồ giao thông AI",subtitle:"Tìm đường toàn Đài Loan và đề xuất thông minh",
+userMode:"Chế độ người dùng",student:"Học sinh",worker:"Nhân viên",foreigner:"Người nước ngoài",
+chooseLanguage:"Chọn ngôn ngữ",routeSettings:"Thiết lập tuyến đường",origin:"Điểm đi",destination:"Điểm đến",
+waypoint:"Điểm dừng (không bắt buộc)",preference:"Ưu tiên tuyến đường",fast:"Nhanh nhất",
+cheap:"Tiết kiệm nhất",eco:"Thân thiện môi trường",balanced:"AI tổng hợp",safe:"Ưu tiên an toàn",
+transport:"Phương tiện",car:"Ô tô",scooter:"Xe máy",transit:"Phương tiện công cộng",
+bike:"Xe đạp",walk:"Đi bộ",departure:"Thời gian khởi hành",now:"Bây giờ",
+budget:"Ngân sách",unlimited:"Không giới hạn",plan:"Phân tích tuyến đường AI",
+mapTitle:"🗺️ Bản đồ tuyến đường",mapReady:"Bản đồ đã tải. Vui lòng nhập điểm đi và điểm đến.",
+routeOne:"Đề xuất",routeTwo:"Thay thế",routeThree:"Tuyến khác",reset:"Đặt lại bản đồ",
+
+forecast:"Dự báo giao thông",distance:"Khoảng cách",duration:"Thời gian dự kiến",cost:"Chi phí dự kiến",
+dataSource:"Nguồn dữ liệu",routeCompare:"So sánh tuyến đường",sort:"Sắp xếp",
+sortTime:"Thời gian ngắn nhất",sortDistance:"Khoảng cách ngắn nhất",sortCost:"Chi phí thấp nhất",
+routePlaceholder:"Kết quả so sánh sẽ hiển thị ở đây.",footer:"Bản đồ giao thông AI｜Thông tin chỉ mang tính tham khảo",
+loading:"Đang tìm đường...",noRoute:"Không tìm thấy tuyến đường.",minutes:"phút",km:"km",
+studentMsg:"🎓 Chế độ học sinh: ưu tiên phương tiện công cộng tiết kiệm",
+workerMsg:"💼 Chế độ nhân viên: ưu tiên đến nơi nhanh",
+foreignerMsg:"🌍 Chế độ đa ngôn ngữ",recommended:"AI đề xuất",alternative:"Thay thế",
+estimated:"Ước tính",google:"Google Routes",osrm:"Dịch vụ tìm đường",demo:"Dữ liệu minh họa",
+noAI:"Không thể phân tích AI. Hãy kiểm tra Gemini API.",
+trafficLimit:"Không có dữ liệu giao thông trực tiếp. Thời gian chỉ là ước tính.",
+routeError:"Không thể tìm đường",aiError:"Phân tích AI tạm thời không khả dụng"
+},
+th: {
+title:"แผนที่การจราจรอัจฉริยะ AI",subtitle:"วางแผนเส้นทางทั่วไต้หวันด้วย AI",
+userMode:"โหมดผู้ใช้",student:"นักเรียน",worker:"พนักงาน",foreigner:"ชาวต่างชาติ",
+chooseLanguage:"เลือกภาษา",routeSettings:"ตั้งค่าเส้นทาง",origin:"จุดเริ่มต้น",destination:"จุดหมาย",
+waypoint:"จุดแวะ (ไม่บังคับ)",preference:"ความต้องการเส้นทาง",fast:"เร็วที่สุด",cheap:"ประหยัดที่สุด",
+eco:"เป็นมิตรต่อสิ่งแวดล้อม",balanced:"AI แบบสมดุล",safe:"เน้นความปลอดภัย",
+transport:"การเดินทาง",car:"รถยนต์",scooter:"สกู๊ตเตอร์",transit:"ขนส่งสาธารณะ",
+bike:"จักรยาน",walk:"เดิน",departure:"เวลาออกเดินทาง",now:"ตอนนี้",budget:"งบประมาณ",
+unlimited:"ไม่จำกัด",plan:"เริ่มวิเคราะห์เส้นทาง AI",mapTitle:"🗺️ แผนที่เส้นทาง",
+mapReady:"โหลดแผนที่แล้ว กรุณากรอกจุดเริ่มต้นและจุดหมาย",routeOne:"แนะนำ",routeTwo:"ทางเลือก",
+routeThree:"เส้นทางอื่น",reset:"รีเซ็ตแผนที่",forecast:"พยากรณ์การจราจร",
+distance:"ระยะทาง",duration:"เวลาโดยประมาณ",cost:"ค่าใช้จ่ายโดยประมาณ",dataSource:"แหล่งข้อมูล",
+routeCompare:"เปรียบเทียบเส้นทาง",sort:"เรียงตาม",sortTime:"เวลาสั้นที่สุด",
+sortDistance:"ระยะทางสั้นที่สุด",sortCost:"ค่าใช้จ่ายต่ำที่สุด",routePlaceholder:"ผลการเปรียบเทียบจะแสดงที่นี่",
+footer:"แผนที่การจราจร AI｜ข้อมูลเพื่อใช้อ้างอิง",loading:"กำลังค้นหาเส้นทาง...",
+noRoute:"ไม่พบเส้นทาง",minutes:"นาที",km:"กม.",studentMsg:"🎓 โหมดนักเรียน: เน้นการเดินทางสาธารณะที่ประหยัด",
+workerMsg:"💼 โหมดพนักงาน: เน้นการเดินทางที่รวดเร็ว",foreignerMsg:"🌍 โหมดหลายภาษา",
+recommended:"AI แนะนำ",alternative:"ทางเลือก",estimated:"ประมาณ",google:"Google Routes",
+osrm:"บริการเส้นทาง",demo:"ข้อมูลตัวอย่าง",noAI:"ไม่สามารถวิเคราะห์ AI ได้ โปรดตรวจสอบ Gemini API",
+trafficLimit:"ไม่มีข้อมูลจราจรสด เวลาเป็นเพียงค่าประมาณ",routeError:"ค้นหาเส้นทางไม่สำเร็จ",
+aiError:"ไม่สามารถใช้การวิเคราะห์ AI ได้ชั่วคราว"
+},
+id: {
+title:"Peta Lalu Lintas AI",subtitle:"Rute jalan seluruh Taiwan dan rekomendasi AI",
+userMode:"Mode pengguna",student:"Pelajar",worker:"Pekerja",foreigner:"Pengunjung asing",
+chooseLanguage:"Pilih bahasa",routeSettings:"Pengaturan rute",origin:"Titik awal",destination:"Tujuan",
+waypoint:"Titik singgah (opsional)",preference:"Preferensi rute",fast:"Tercepat",cheap:"Termurah",
+eco:"Ramah lingkungan",balanced:"AI seimbang",safe:"Utamakan keselamatan",transport:"Transportasi",
+car:"Mobil",scooter:"Skuter",transit:"Transportasi umum",bike:"Sepeda",walk:"Jalan kaki",
+departure:"Waktu berangkat",now:"Sekarang",budget:"Batas anggaran",unlimited:"Tanpa batas",
+plan:"Analisis rute AI",mapTitle:"🗺️ Peta rute jalan",mapReady:"Peta siap. Masukkan titik awal dan tujuan.",
+routeOne:"Rekomendasi",routeTwo:"Alternatif",routeThree:"Rute lain",reset:"Atur ulang peta",
+
+forecast:"Perkiraan lalu lintas",distance:"Jarak",duration:"Perkiraan waktu",cost:"Perkiraan biaya",
+dataSource:"Sumber data",routeCompare:"Perbandingan rute",sort:"Urutkan",sortTime:"Waktu tercepat",
+sortDistance:"Jarak terpendek",sortCost:"Biaya terendah",routePlaceholder:"Hasil perbandingan akan muncul di sini.",
+footer:"Peta Lalu Lintas AI｜Informasi hanya sebagai referensi",loading:"Mencari rute...",
+noRoute:"Rute tidak ditemukan.",minutes:"menit",km:"km",studentMsg:"🎓 Mode pelajar: mengutamakan transportasi umum yang hemat",
+workerMsg:"💼 Mode pekerja: mengutamakan waktu tiba tercepat",foreignerMsg:"🌍 Mode multibahasa",
+recommended:"Rekomendasi AI",alternative:"Alternatif",estimated:"Perkiraan",google:"Google Routes",
+osrm:"Layanan rute jalan",demo:"Data demo",noAI:"Analisis AI tidak tersedia. Periksa Gemini API.",
+trafficLimit:"Data lalu lintas langsung tidak tersedia. Waktu adalah perkiraan.",
+routeError:"Pencarian rute gagal",aiError:"Analisis AI sementara tidak tersedia"
+},
+ms: {
+title:"Peta Trafik Pintar AI",subtitle:"Laluan jalan seluruh Taiwan dan cadangan AI",
+userMode:"Mod pengguna",student:"Pelajar",worker:"Pekerja",foreigner:"Warga asing",
+chooseLanguage:"Pilih bahasa",routeSettings:"Tetapan laluan",origin:"Tempat mula",destination:"Destinasi",
+waypoint:"Persinggahan (pilihan)",preference:"Keutamaan laluan",fast:"Paling pantas",
+cheap:"Paling murah",eco:"Mesra alam",balanced:"AI seimbang",safe:"Utamakan keselamatan",
+transport:"Pengangkutan",car:"Kereta",scooter:"Skuter",transit:"Pengangkutan awam",
+bike:"Basikal",walk:"Berjalan kaki",departure:"Masa bertolak",now:"Sekarang",
+budget:"Had bajet",unlimited:"Tiada had",plan:"Analisis laluan AI",mapTitle:"🗺️ Peta laluan jalan",
+mapReady:"Peta telah dimuatkan. Masukkan tempat mula dan destinasi.",routeOne:"Disyorkan",
+routeTwo:"Alternatif",routeThree:"Laluan lain",reset:"Tetapkan semula peta",
+
+forecast:"Ramalan trafik",distance:"Jarak",duration:"Anggaran masa",cost:"Anggaran kos",
+dataSource:"Sumber data",routeCompare:"Perbandingan laluan",sort:"Susun mengikut",
+sortTime:"Masa terpendek",sortDistance:"Jarak terpendek",sortCost:"Kos terendah",
+routePlaceholder:"Perbandingan laluan akan dipaparkan di sini.",footer:"Peta Trafik AI｜Maklumat untuk rujukan sahaja",
+loading:"Sedang mencari laluan...",noRoute:"Laluan tidak ditemui.",minutes:"minit",km:"km",
+studentMsg:"🎓 Mod pelajar: mengutamakan pengangkutan awam yang murah",
+workerMsg:"💼 Mod pekerja: mengutamakan perjalanan pantas",foreignerMsg:"🌍 Mod berbilang bahasa",
+recommended:"Cadangan AI",alternative:"Alternatif",estimated:"Anggaran",google:"Google Routes",
+osrm:"Perkhidmatan laluan",demo:"Data demo",noAI:"Analisis AI tidak tersedia. Semak Gemini API.",
+trafficLimit:"Data trafik langsung tiada. Masa ialah anggaran.",routeError:"Carian laluan gagal",
+aiError:"Analisis AI tidak tersedia buat sementara waktu"
+},
+fil: {
+title:"AI Smart Traffic Map",subtitle:"Mga ruta sa Taiwan at rekomendasyon ng AI",
+userMode:"Mode ng user",student:"Estudyante",worker:"Empleyado",foreigner:"Dayuhan",
+chooseLanguage:"Pumili ng wika",routeSettings:"Mga setting ng ruta",origin:"Pinanggalingan",
+destination:"Destinasyon",waypoint:"Dadaanan (opsyonal)",preference:"Paboritong ruta",
+fast:"Pinakamabilis",cheap:"Pinakamura",eco:"Eco-friendly",balanced:"AI balanse",
+safe:"Kaligtasan muna",transport:"Transportasyon",car:"Kotse",scooter:"Scooter",
+transit:"Pampublikong transportasyon",bike:"Bisikleta",walk:"Lakad",departure:"Oras ng alis",
+now:"Ngayon",budget:"Limitasyon sa badyet",unlimited:"Walang limitasyon",
+plan:"Simulan ang AI route analysis",mapTitle:"🗺️ Mapa ng ruta",mapReady:"Handa na ang mapa. Ilagay ang pinanggalingan at destinasyon.",
+routeOne:"Inirerekomenda",routeTwo:"Alternatibo",routeThree:"Ibang ruta",reset:"I-reset ang mapa",
+
+forecast:"Pagtataya ng trapiko",distance:"Distansya",duration:"Tinatayang oras",cost:"Tinatayang gastos",
+dataSource:"Pinagmulan ng datos",routeCompare:"Paghahambing ng ruta",sort:"Ayusin ayon sa",
+sortTime:"Pinakamaikling oras",sortDistance:"Pinakamaikling distansya",sortCost:"Pinakamababang gastos",
+routePlaceholder:"Lalabas dito ang paghahambing ng ruta.",footer:"AI Smart Traffic Map｜Para sa sanggunian lamang",
+loading:"Hinahanap ang ruta...",noRoute:"Walang nahanap na ruta.",minutes:"minuto",km:"km",
+studentMsg:"🎓 Student mode: inuuna ang abot-kayang pampublikong transportasyon",
+workerMsg:"💼 Worker mode: inuuna ang mabilis na pagdating",foreignerMsg:"🌍 Multilingual mode",
+recommended:"Rekomendasyon ng AI",alternative:"Alternatibo",estimated:"Tantya",google:"Google Routes",
+osrm:"Serbisyo ng ruta",demo:"Demo data",noAI:"Hindi available ang AI analysis. Suriin ang Gemini API.",
+trafficLimit:"Walang live traffic data. Tantiya lamang ang oras.",routeError:"Nabigo ang paghahanap ng ruta",
+aiError:"Pansamantalang hindi available ang AI analysis"
+},
+hi: {
+title:"AI स्मार्ट ट्रैफिक मैप",subtitle:"ताइवान में सड़क मार्ग और AI सुझाव",
+userMode:"उपयोगकर्ता मोड",student:"विद्यार्थी",worker:"कर्मचारी",foreigner:"विदेशी",
+chooseLanguage:"भाषा चुनें",routeSettings:"मार्ग सेटिंग",origin:"शुरुआती स्थान",destination:"गंतव्य",
+waypoint:"बीच का स्थान (वैकल्पिक)",preference:"मार्ग प्राथमिकता",fast:"सबसे तेज़",cheap:"सबसे सस्ता",
+eco:"पर्यावरण अनुकूल",balanced:"AI संतुलित",safe:"सुरक्षा प्राथमिकता",transport:"परिवहन",
+car:"कार",scooter:"स्कूटर",transit:"सार्वजनिक परिवहन",bike:"साइकिल",walk:"पैदल",
+departure:"प्रस्थान समय",now:"अभी",budget:"बजट सीमा",unlimited:"असीमित",
+plan:"AI मार्ग विश्लेषण शुरू करें",mapTitle:"🗺️ सड़क मार्ग मानचित्र",
+mapReady:"मानचित्र तैयार है। शुरुआती स्थान और गंतव्य दर्ज करें।",routeOne:"अनुशंसित",
+routeTwo:"वैकल्पिक",routeThree:"अन्य मार्ग",reset:"मानचित्र रीसेट करें",
+
+forecast:"यातायात अनुमान",distance:"दूरी",duration:"अनुमानित समय",cost:"अनुमानित लागत",
+dataSource:"डेटा स्रोत",routeCompare:"मार्ग तुलना",sort:"क्रमबद्ध करें",
+sortTime:"सबसे कम समय",sortDistance:"सबसे कम दूरी",sortCost:"सबसे कम लागत",
+routePlaceholder:"मार्ग तुलना यहाँ दिखाई देगी।",footer:"AI स्मार्ट ट्रैफिक मैप｜केवल संदर्भ के लिए",
+loading:"मार्ग खोज रहा है...",noRoute:"मार्ग नहीं मिला।",minutes:"मिनट",km:"किमी",
+studentMsg:"🎓 विद्यार्थी मोड: किफायती सार्वजनिक परिवहन को प्राथमिकता",
+workerMsg:"💼 कर्मचारी मोड: जल्दी पहुँचने को प्राथमिकता",foreignerMsg:"🌍 बहुभाषी मोड",
+recommended:"AI सुझाव",alternative:"वैकल्पिक",estimated:"अनुमानित",google:"Google Routes",
+osrm:"सड़क मार्ग सेवा",demo:"डेमो डेटा",noAI:"AI विश्लेषण उपलब्ध नहीं है। Gemini API जाँचें।",
+trafficLimit:"लाइव ट्रैफिक डेटा उपलब्ध नहीं है। समय अनुमानित है।",routeError:"मार्ग खोज विफल",
+aiError:"AI विश्लेषण अस्थायी रूप से उपलब्ध नहीं है"
+},
+fr: {
+title:"Carte de trafic intelligente IA",subtitle:"Itinéraires à Taïwan et recommandations IA",
+userMode:"Mode utilisateur",student:"Étudiant",worker:"Salarié",foreigner:"Visiteur étranger",
+chooseLanguage:"Choisir la langue",routeSettings:"Paramètres d’itinéraire",origin:"Départ",
+destination:"Destination",waypoint:"Étape (facultative)",preference:"Préférence d’itinéraire",
+fast:"Le plus rapide",cheap:"Le moins cher",eco:"Écologique",balanced:"IA équilibrée",
+safe:"Sécurité d’abord",transport:"Transport",car:"Voiture",scooter:"Scooter",
+transit:"Transport public",bike:"Vélo",walk:"À pied",departure:"Heure de départ",
+now:"Maintenant",budget:"Budget maximal",unlimited:"Illimité",plan:"Analyser les itinéraires avec l’IA",
+mapTitle:"🗺️ Carte des itinéraires",mapReady:"Carte chargée. Saisissez le départ et la destination.",
+routeOne:"Recommandé",routeTwo:"Alternative",routeThree:"Autre itinéraire",reset:"Réinitialiser la carte",
+
+forecast:"Prévision du trafic",distance:"Distance",duration:"Durée estimée",cost:"Coût estimé",
+dataSource:"Source des données",routeCompare:"Comparaison des itinéraires",sort:"Trier par",
+sortTime:"Temps le plus court",sortDistance:"Distance la plus courte",sortCost:"Coût le plus bas",
+routePlaceholder:"Les comparaisons apparaîtront ici.",footer:"Carte de trafic IA｜Informations à titre indicatif",
+loading:"Recherche d’itinéraires...",noRoute:"Aucun itinéraire trouvé.",minutes:"min",km:"km",
+studentMsg:"🎓 Mode étudiant : priorité aux transports publics économiques",
+workerMsg:"💼 Mode salarié : priorité à l’arrivée rapide",foreignerMsg:"🌍 Mode multilingue",
+recommended:"Recommandé par l’IA",alternative:"Alternative",estimated:"Estimé",google:"Google Routes",
+osrm:"Service de routage",demo:"Données de démonstration",noAI:"Analyse IA indisponible. Vérifiez Gemini API.",
+trafficLimit:"Aucune donnée de trafic en direct. Durée estimée.",routeError:"Échec de la recherche",
+aiError:"Analyse IA temporairement indisponible"
+},
+de: {
+title:"KI Smart-Verkehrskarte",subtitle:"Routen in Taiwan und intelligente KI-Empfehlungen",
+userMode:"Benutzermodus",student:"Student",worker:"Berufstätig",foreigner:"Ausländischer Besucher",
+chooseLanguage:"Sprache auswählen",routeSettings:"Routeneinstellungen",origin:"Start",
+destination:"Ziel",waypoint:"Zwischenstopp (optional)",preference:"Routenpräferenz",
+fast:"Am schnellsten",cheap:"Am günstigsten",eco:"Umweltfreundlich",balanced:"KI-Ausgleich",
+safe:"Sicherheit zuerst",transport:"Verkehrsmittel",car:"Auto",scooter:"Roller",
+transit:"Öffentliche Verkehrsmittel",bike:"Fahrrad",walk:"Zu Fuß",departure:"Abfahrtszeit",
+now:"Jetzt",budget:"Budgetgrenze",unlimited:"Unbegrenzt",plan:"KI-Routenanalyse starten",
+mapTitle:"🗺️ Straßenkarte",mapReady:"Karte geladen. Start und Ziel eingeben.",
+routeOne:"Empfohlen",routeTwo:"Alternative",routeThree:"Andere Route",reset:"Karte zurücksetzen",
+
+forecast:"Verkehrsprognose",distance:"Entfernung",duration:"Geschätzte Zeit",cost:"Geschätzte Kosten",
+dataSource:"Datenquelle",routeCompare:"Routenvergleich",sort:"Sortieren nach",
+sortTime:"Kürzeste Zeit",sortDistance:"Kürzeste Entfernung",sortCost:"Niedrigste Kosten",
+routePlaceholder:"Routenvergleiche erscheinen hier.",footer:"KI-Verkehrskarte｜Angaben nur zur Orientierung",
+loading:"Routen werden gesucht...",noRoute:"Keine Route gefunden.",minutes:"Min.",km:"km",
+studentMsg:"🎓 Studentenmodus: günstige öffentliche Verkehrsmittel bevorzugt",
+workerMsg:"💼 Berufsmodus: schnelle Ankunft bevorzugt",foreignerMsg:"🌍 Mehrsprachiger Modus",
+recommended:"KI-Empfehlung",alternative:"Alternative",estimated:"Geschätzt",google:"Google Routes",
+osrm:"Routenservice",demo:"Demodaten",noAI:"KI-Analyse nicht verfügbar. Gemini API prüfen.",
+trafficLimit:"Keine Live-Verkehrsdaten. Die Zeit ist geschätzt.",routeError:"Routensuche fehlgeschlagen",
+aiError:"KI-Analyse vorübergehend nicht verfügbar"
+},
+es: {
+title:"Mapa de tráfico inteligente con IA",subtitle:"Rutas en Taiwán y recomendaciones de IA",
+userMode:"Modo de usuario",student:"Estudiante",worker:"Trabajador",foreigner:"Visitante extranjero",
+chooseLanguage:"Elegir idioma",routeSettings:"Configuración de ruta",origin:"Origen",
+destination:"Destino",waypoint:"Parada (opcional)",preference:"Preferencia de ruta",
+fast:"Más rápido",cheap:"Más económico",eco:"Ecológico",balanced:"IA equilibrada",
+safe:"Prioridad a la seguridad",transport:"Transporte",car:"Coche",scooter:"Moto",
+transit:"Transporte público",bike:"Bicicleta",walk:"A pie",departure:"Hora de salida",
+now:"Ahora",budget:"Límite de presupuesto",unlimited:"Sin límite",plan:"Analizar rutas con IA",
+mapTitle:"🗺️ Mapa de rutas",mapReady:"Mapa cargado. Introduce el origen y el destino.",
+routeOne:"Recomendada",routeTwo:"Alternativa",routeThree:"Otra ruta",reset:"Restablecer mapa",
+
+forecast:"Previsión del tráfico",distance:"Distancia",duration:"Tiempo estimado",cost:"Coste estimado",
+dataSource:"Fuente de datos",routeCompare:"Comparación de rutas",sort:"Ordenar por",
+sortTime:"Menor tiempo",sortDistance:"Menor distancia",sortCost:"Menor coste",
+routePlaceholder:"Aquí aparecerán las comparaciones.",footer:"Mapa de tráfico IA｜Información orientativa",
+loading:"Buscando rutas...",noRoute:"No se encontró ninguna ruta.",minutes:"min",km:"km",
+studentMsg:"🎓 Modo estudiante: prioriza el transporte público económico",
+workerMsg:"💼 Modo trabajador: prioriza llegar rápido",foreignerMsg:"🌍 Modo multilingüe",
+recommended:"Recomendación de IA",alternative:"Alternativa",estimated:"Estimado",google:"Google Routes",
+osrm:"Servicio de rutas",demo:"Datos de demostración",noAI:"Análisis de IA no disponible. Comprueba Gemini API.",
+trafficLimit:"No hay datos de tráfico en directo. El tiempo es estimado.",routeError:"Error al buscar rutas",
+aiError:"Análisis de IA temporalmente no disponible"
+},
+pt: {
+title:"Mapa de trânsito inteligente com IA",subtitle:"Rotas em Taiwan e recomendações de IA",
+userMode:"Modo de utilizador",student:"Estudante",worker:"Trabalhador",foreigner:"Visitante estrangeiro",
+chooseLanguage:"Escolher idioma",routeSettings:"Configurações da rota",origin:"Origem",
+destination:"Destino",waypoint:"Paragem (opcional)",preference:"Preferência de rota",
+fast:"Mais rápido",cheap:"Mais barato",eco:"Ecológico",balanced:"IA equilibrada",
+safe:"Prioridade à segurança",transport:"Transporte",car:"Carro",scooter:"Scooter",
+transit:"Transporte público",bike:"Bicicleta",walk:"A pé",departure:"Hora de partida",
+now:"Agora",budget:"Limite de orçamento",unlimited:"Sem limite",plan:"Analisar rotas com IA",
+mapTitle:"🗺️ Mapa de rotas",mapReady:"Mapa carregado. Introduza a origem e o destino.",
+routeOne:"Recomendada",routeTwo:"Alternativa",routeThree:"Outra rota",reset:"Repor mapa",
+
+forecast:"Previsão de trânsito",distance:"Distância",duration:"Tempo estimado",cost:"Custo estimado",
+dataSource:"Fonte de dados",routeCompare:"Comparação de rotas",sort:"Ordenar por",
+sortTime:"Menor tempo",sortDistance:"Menor distância",sortCost:"Menor custo",
+routePlaceholder:"As comparações aparecerão aqui.",footer:"Mapa de trânsito IA｜Informação apenas indicativa",
+loading:"A procurar rotas...",noRoute:"Não foi encontrada uma rota.",minutes:"min",km:"km",
+studentMsg:"🎓 Modo estudante: prioridade ao transporte público económico",
+workerMsg:"💼 Modo trabalhador: prioridade à chegada rápida",foreignerMsg:"🌍 Modo multilingue",
+recommended:"Recomendação de IA",alternative:"Alternativa",estimated:"Estimado",google:"Google Routes",
+osrm:"Serviço de rotas",demo:"Dados de demonstração",noAI:"Análise IA indisponível. Verifique a Gemini API.",
+trafficLimit:"Não há dados de trânsito em tempo real. O tempo é estimado.",routeError:"Falha ao procurar rotas",
+aiError:"Análise IA temporariamente indisponível"
+},
+it: {
+title:"Mappa del traffico intelligente AI",subtitle:"Percorsi a Taiwan e consigli intelligenti",
+userMode:"Modalità utente",student:"Studente",worker:"Lavoratore",foreigner:"Visitatore straniero",
+chooseLanguage:"Scegli lingua",routeSettings:"Impostazioni percorso",origin:"Partenza",
+destination:"Destinazione",waypoint:"Tappa (facoltativa)",preference:"Preferenza percorso",
+fast:"Più veloce",cheap:"Più economico",eco:"Ecologico",balanced:"AI equilibrata",
+safe:"Prima la sicurezza",transport:"Trasporto",car:"Auto",scooter:"Scooter",
+transit:"Trasporto pubblico",bike:"Bicicletta",walk:"A piedi",departure:"Ora di partenza",
+now:"Adesso",budget:"Limite di budget",unlimited:"Illimitato",plan:"Analizza percorsi con AI",
+mapTitle:"🗺️ Mappa dei percorsi",mapReady:"Mappa caricata. Inserisci partenza e destinazione.",
+routeOne:"Consigliato",routeTwo:"Alternativo",routeThree:"Altro percorso",reset:"Reimposta mappa",
+
+forecast:"Previsione traffico",distance:"Distanza",duration:"Tempo stimato",cost:"Costo stimato",
+dataSource:"Fonte dati",routeCompare:"Confronto percorsi",sort:"Ordina per",
+sortTime:"Tempo minore",sortDistance:"Distanza minore",sortCost:"Costo minore",
+routePlaceholder:"I confronti appariranno qui.",footer:"Mappa traffico AI｜Informazioni indicative",
+loading:"Ricerca percorsi...",noRoute:"Nessun percorso trovato.",minutes:"min",km:"km",
+studentMsg:"🎓 Modalità studente: priorità ai trasporti pubblici economici",
+workerMsg:"💼 Modalità lavoratore: priorità all'arrivo rapido",foreignerMsg:"🌍 Modalità multilingue",
+recommended:"Consigliato dall'AI",alternative:"Alternativo",estimated:"Stimato",google:"Google Routes",
+osrm:"Servizio percorsi",demo:"Dati dimostrativi",noAI:"Analisi AI non disponibile. Controlla Gemini API.",
+trafficLimit:"Dati sul traffico in tempo reale non disponibili. Tempo stimato.",routeError:"Ricerca percorso non riuscita",
+aiError:"Analisi AI temporaneamente non disponibile"
+},
+ru: {
+title:"Умная карта движения AI",subtitle:"Маршруты по Тайваню и рекомендации AI",
+userMode:"Режим пользователя",student:"Студент",worker:"Работник",foreigner:"Иностранец",
+chooseLanguage:"Выбрать язык",routeSettings:"Настройки маршрута",origin:"Начало",
+destination:"Пункт назначения",waypoint:"Остановка (необязательно)",preference:"Предпочтение маршрута",
+fast:"Быстрее",cheap:"Дешевле",eco:"Экологично",balanced:"Баланс AI",safe:"Безопасность",
+transport:"Транспорт",car:"Автомобиль",scooter:"Скутер",transit:"Общественный транспорт",
+bike:"Велосипед",walk:"Пешком",departure:"Время отправления",now:"Сейчас",
+budget:"Лимит бюджета",unlimited:"Без ограничений",plan:"Начать анализ маршрута AI",
+mapTitle:"🗺️ Карта маршрутов",mapReady:"Карта загружена. Введите начало и пункт назначения.",
+routeOne:"Рекомендуемый",routeTwo:"Альтернативный",routeThree:"Другой маршрут",reset:"Сбросить карту",
+
+forecast:"Прогноз движения",distance:"Расстояние",duration:"Примерное время",cost:"Примерная стоимость",
+dataSource:"Источник данных",routeCompare:"Сравнение маршрутов",sort:"Сортировать",
+sortTime:"Минимальное время",sortDistance:"Минимальное расстояние",sortCost:"Минимальная стоимость",
+routePlaceholder:"Здесь появится сравнение маршрутов.",footer:"Умная карта AI｜Данные носят справочный характер",
+loading:"Поиск маршрутов...",noRoute:"Маршрут не найден.",minutes:"мин",km:"км",
+studentMsg:"🎓 Режим студента: приоритет недорогому общественному транспорту",
+workerMsg:"💼 Режим работника: приоритет быстрому прибытию",foreignerMsg:"🌍 Многоязычный режим",
+recommended:"Рекомендация AI",alternative:"Альтернатива",estimated:"Оценка",google:"Google Routes",
+osrm:"Сервис маршрутов",demo:"Демонстрационные данные",noAI:"Анализ AI недоступен. Проверьте Gemini API.",
+trafficLimit:"Нет данных о движении в реальном времени. Время приблизительное.",routeError:"Ошибка поиска маршрута",
+aiError:"Анализ AI временно недоступен"
+},
+ar: {
+title:"خريطة المرور الذكية بالذكاء الاصطناعي",subtitle:"مسارات في تايوان وتوصيات ذكية",
+userMode:"وضع المستخدم",student:"طالب",worker:"موظف",foreigner:"زائر أجنبي",
+chooseLanguage:"اختر اللغة",routeSettings:"إعدادات المسار",origin:"نقطة البداية",
+destination:"الوجهة",waypoint:"محطة وسيطة (اختياري)",preference:"تفضيل المسار",
+fast:"الأسرع",cheap:"الأقل تكلفة",eco:"صديق للبيئة",balanced:"متوازن بالذكاء الاصطناعي",
+safe:"السلامة أولاً",transport:"وسيلة النقل",car:"سيارة",scooter:"دراجة نارية",
+transit:"النقل العام",bike:"دراجة",walk:"المشي",departure:"وقت المغادرة",now:"الآن",
+budget:"حد الميزانية",unlimited:"بلا حدود",plan:"ابدأ تحليل المسار بالذكاء الاصطناعي",
+mapTitle:"🗺️ خريطة الطرق",mapReady:"تم تحميل الخريطة. أدخل نقطة البداية والوجهة.",
+routeOne:"موصى به",routeTwo:"بديل",routeThree:"مسار آخر",reset:"إعادة ضبط الخريطة",
+forecast:"توقعات المرور",
+distance:"المسافة",duration:"الوقت المتوقع",cost:"التكلفة المتوقعة",dataSource:"مصدر البيانات",
+routeCompare:"مقارنة المسارات",sort:"ترتيب حسب",sortTime:"أقصر وقت",sortDistance:"أقصر مسافة",
+sortCost:"أقل تكلفة",routePlaceholder:"ستظهر مقارنة المسارات هنا.",
+footer:"خريطة المرور الذكية｜المعلومات للاسترشاد فقط",loading:"جارٍ البحث عن المسارات...",
+noRoute:"لم يتم العثور على مسار.",minutes:"دقيقة",km:"كم",
+studentMsg:"🎓 وضع الطالب: إعطاء الأولوية للنقل العام الاقتصادي",
+workerMsg:"💼 وضع الموظف: إعطاء الأولوية للوصول السريع",foreignerMsg:"🌍 وضع متعدد اللغات",
+recommended:"توصية AI",alternative:"بديل",estimated:"تقديري",google:"Google Routes",
+osrm:"خدمة المسارات",demo:"بيانات تجريبية",noAI:"تحليل AI غير متاح. تحقق من Gemini API.",
+trafficLimit:"بيانات المرور المباشرة غير متاحة. الوقت تقديري.",routeError:"فشل البحث عن المسار",
+aiError:"تحليل AI غير متاح مؤقتاً"
+},
+tr: {
+title:"Yapay Zekâ Akıllı Trafik Haritası",subtitle:"Tayvan genelinde yollar ve AI önerileri",
+userMode:"Kullanıcı modu",student:"Öğrenci",worker:"Çalışan",foreigner:"Yabancı ziyaretçi",
+chooseLanguage:"Dil seçin",routeSettings:"Rota ayarları",origin:"Başlangıç",destination:"Varış",
+waypoint:"Ara durak (isteğe bağlı)",preference:"Rota tercihi",fast:"En hızlı",cheap:"En ucuz",
+eco:"Çevre dostu",balanced:"Dengeli AI",safe:"Önce güvenlik",transport:"Ulaşım",
+car:"Araba",scooter:"Scooter",transit:"Toplu taşıma",bike:"Bisiklet",walk:"Yürüyüş",
+departure:"Hareket zamanı",now:"Şimdi",budget:"Bütçe sınırı",unlimited:"Sınırsız",
+plan:"AI rota analizini başlat",mapTitle:"🗺️ Yol haritası",
+mapReady:"Harita yüklendi. Başlangıç ve varış noktasını girin.",
+routeOne:"Önerilen",routeTwo:"Alternatif",routeThree:"Diğer rota",reset:"Haritayı sıfırla",
+
+forecast:"Trafik tahmini",distance:"Mesafe",duration:"Tahmini süre",cost:"Tahmini ücret",
+dataSource:"Veri kaynağı",routeCompare:"Rota karşılaştırması",sort:"Sıralama",
+sortTime:"En kısa süre",sortDistance:"En kısa mesafe",sortCost:"En düşük ücret",
+routePlaceholder:"Rota karşılaştırmaları burada gösterilir.",footer:"AI Trafik Haritası｜Bilgiler yalnızca referans amaçlıdır",
+loading:"Rotalar aranıyor...",noRoute:"Rota bulunamadı.",minutes:"dk",km:"km",
+studentMsg:"🎓 Öğrenci modu: ekonomik toplu taşımaya öncelik",
+workerMsg:"💼 Çalışan modu: hızlı varışa öncelik",foreignerMsg:"🌍 Çok dilli mod",
+recommended:"AI önerisi",alternative:"Alternatif",estimated:"Tahmini",google:"Google Routes",
+osrm:"Yol bulma hizmeti",demo:"Demo verisi",noAI:"AI analizi kullanılamıyor. Gemini API ayarlarını kontrol edin.",
+trafficLimit:"Canlı trafik verisi yok. Süre tahminidir.",routeError:"Rota araması başarısız",
+aiError:"AI analizi geçici olarak kullanılamıyor"
+}
+};
+
+
+const FALLBACK_I18N = {
+"zh-TW":{fallbackNotice:"AI 服務暫時無法使用，已改用基本路線比較。",fallbackDisclaimer:"此為依時間、距離與估算費用計算的備援結果，不是 Gemini AI 分析；沒有可驗證的即時事故或道路安全資料。",basicRecommendation:"基本路線推薦"},
+"zh-CN":{fallbackNotice:"AI 服务暂时不可用，已改用基本路线比较。",fallbackDisclaimer:"此结果根据时间、距离和估算费用计算，并非 Gemini AI 分析；没有可验证的实时事故或道路安全数据。",basicRecommendation:"基本路线推荐"},
+en:{fallbackNotice:"AI service is temporarily unavailable. A basic route comparison is shown instead.",fallbackDisclaimer:"This fallback uses estimated time, distance and cost. It is not a Gemini AI analysis; verified live incident or road-safety data is unavailable.",basicRecommendation:"Basic route recommendation"},
+ja:{fallbackNotice:"AIサービスは一時的に利用できないため、基本的なルート比較を表示します。",fallbackDisclaimer:"所要時間・距離・推定費用に基づく代替結果であり、Gemini AI分析ではありません。確認済みの事故・道路安全データはありません。",basicRecommendation:"基本ルートのおすすめ"},
+ko:{fallbackNotice:"AI 서비스를 일시적으로 사용할 수 없어 기본 경로 비교를 표시합니다.",fallbackDisclaimer:"시간·거리·예상 비용을 이용한 대체 결과이며 Gemini AI 분석이 아닙니다. 확인된 실시간 사고·도로 안전 데이터가 없습니다.",basicRecommendation:"기본 경로 추천"},
+vi:{fallbackNotice:"Dịch vụ AI tạm thời không khả dụng. Đang hiển thị so sánh tuyến đường cơ bản.",fallbackDisclaimer:"Kết quả dự phòng dựa trên thời gian, khoảng cách và chi phí ước tính; không phải phân tích Gemini AI. Không có dữ liệu tai nạn hoặc an toàn đường bộ đã xác minh.",basicRecommendation:"Đề xuất tuyến đường cơ bản"},
+th:{fallbackNotice:"บริการ AI ใช้งานไม่ได้ชั่วคราว จึงแสดงการเปรียบเทียบเส้นทางพื้นฐาน",fallbackDisclaimer:"ผลสำรองคำนวณจากเวลา ระยะทาง และค่าใช้จ่ายโดยประมาณ ไม่ใช่การวิเคราะห์ Gemini AI และไม่มีข้อมูลอุบัติเหตุหรือความปลอดภัยที่ยืนยันแล้ว",basicRecommendation:"คำแนะนำเส้นทางพื้นฐาน"},
+id:{fallbackNotice:"Layanan AI sementara tidak tersedia. Perbandingan rute dasar ditampilkan.",fallbackDisclaimer:"Hasil cadangan memakai perkiraan waktu, jarak, dan biaya; ini bukan analisis Gemini AI. Data kecelakaan atau keselamatan jalan terverifikasi tidak tersedia.",basicRecommendation:"Rekomendasi rute dasar"},
+ms:{fallbackNotice:"Perkhidmatan AI tidak tersedia buat sementara. Perbandingan laluan asas dipaparkan.",fallbackDisclaimer:"Hasil sandaran menggunakan anggaran masa, jarak dan kos; ini bukan analisis Gemini AI. Data kemalangan atau keselamatan jalan raya yang disahkan tiada.",basicRecommendation:"Cadangan laluan asas"},
+fil:{fallbackNotice:"Pansamantalang hindi available ang AI. Ipinapakita ang batayang paghahambing ng ruta.",fallbackDisclaimer:"Tantiya sa oras, distansya at gastos ang batayan nito; hindi ito Gemini AI analysis. Walang beripikadong datos ng aksidente o kaligtasan sa kalsada.",basicRecommendation:"Batayang rekomendasyon ng ruta"},
+hi:{fallbackNotice:"AI सेवा अस्थायी रूप से उपलब्ध नहीं है। इसके बजाय मूल मार्ग तुलना दिखाई गई है।",fallbackDisclaimer:"यह समय, दूरी और अनुमानित लागत पर आधारित है; यह Gemini AI विश्लेषण नहीं है। सत्यापित दुर्घटना या सड़क-सुरक्षा डेटा उपलब्ध नहीं है।",basicRecommendation:"मूल मार्ग सुझाव"},
+fr:{fallbackNotice:"Le service IA est temporairement indisponible. Une comparaison de base est affichée.",fallbackDisclaimer:"Ce résultat utilise des estimations de durée, distance et coût. Ce n’est pas une analyse Gemini AI ; aucune donnée vérifiée sur les incidents ou la sécurité routière n’est disponible.",basicRecommendation:"Recommandation de base"},
+de:{fallbackNotice:"Der KI-Dienst ist vorübergehend nicht verfügbar. Ein grundlegender Routenvergleich wird angezeigt.",fallbackDisclaimer:"Diese Ersatzbewertung nutzt geschätzte Zeit, Entfernung und Kosten. Sie ist keine Gemini-AI-Analyse; verifizierte Unfall- oder Sicherheitsdaten fehlen.",basicRecommendation:"Grundlegende Routenempfehlung"},
+es:{fallbackNotice:"El servicio de IA no está disponible temporalmente. Se muestra una comparación básica.",fallbackDisclaimer:"Este resultado usa estimaciones de tiempo, distancia y costo. No es un análisis de Gemini AI; no hay datos verificados de incidentes o seguridad vial.",basicRecommendation:"Recomendación básica de ruta"},
+pt:{fallbackNotice:"O serviço de IA está temporariamente indisponível. É exibida uma comparação básica.",fallbackDisclaimer:"Este resultado usa estimativas de tempo, distância e custo. Não é uma análise Gemini AI; não há dados verificados de incidentes ou segurança rodoviária.",basicRecommendation:"Recomendação básica de rota"},
+it:{fallbackNotice:"Il servizio AI è temporaneamente non disponibile. Viene mostrato un confronto di base.",fallbackDisclaimer:"Questo risultato usa stime di tempo, distanza e costo. Non è un’analisi Gemini AI; non sono disponibili dati verificati su incidenti o sicurezza stradale.",basicRecommendation:"Raccomandazione di base"},
+ru:{fallbackNotice:"Сервис ИИ временно недоступен. Вместо него показано базовое сравнение маршрутов.",fallbackDisclaimer:"Результат основан на оценках времени, расстояния и стоимости. Это не анализ Gemini AI; проверенные данные об авариях и безопасности дорог отсутствуют.",basicRecommendation:"Базовая рекомендация маршрута"},
+ar:{fallbackNotice:"خدمة الذكاء الاصطناعي غير متاحة مؤقتًا. يتم عرض مقارنة أساسية للمسارات.",fallbackDisclaimer:"تعتمد هذه النتيجة على تقديرات الوقت والمسافة والتكلفة، وليست تحليل Gemini AI. لا تتوفر بيانات مؤكدة عن الحوادث أو سلامة الطرق.",basicRecommendation:"توصية أساسية بالمسار"},
+tr:{fallbackNotice:"Yapay zekâ hizmeti geçici olarak kullanılamıyor. Bunun yerine temel rota karşılaştırması gösteriliyor.",fallbackDisclaimer:"Bu yedek sonuç tahmini süre, mesafe ve maliyete dayanır; Gemini AI analizi değildir. Doğrulanmış kaza veya yol güvenliği verisi yoktur.",basicRecommendation:"Temel rota önerisi"}
+};
+
+const LANGUAGE_NAMES = {
+"zh-TW":"繁體中文","zh-CN":"简体中文",en:"English",ja:"日本語",ko:"한국어",
+vi:"Tiếng Việt",th:"ไทย",id:"Bahasa Indonesia",ms:"Bahasa Melayu",fil:"Filipino",
+hi:"हिन्दी",fr:"Français",de:"Deutsch",es:"Español",pt:"Português",it:"Italiano",
+ru:"Русский",ar:"العربية",tr:"Türkçe"
+};
+
+let language = localStorage.getItem("trafficLanguage") || "zh-TW";
+let userMode = localStorage.getItem("trafficUserMode") || "student";
+let priority = "fast";
+let departure = "now";
+let forecast = "now";
+let map, routeLayers = [], markers = [], parkingLayers = [];
+let parkingRequestId = 0;
+let currentRoutes = [];
+let selectedRouteId = null;
+let lastRouteSource = "none";
+let lastOrigin = null;
+let lastDestination = null;
+
+const $ = id => document.getElementById(id);
+const t = key => (LANG[language] && LANG[language][key]) || (FALLBACK_I18N[language] && FALLBACK_I18N[language][key]) || LANG.en[key] || key;
+const langName = () => LANGUAGE_NAMES[language] || "English";
+
+function toast(message) {
+  const el = $("toast");
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.style.display = "none", 3000);
+}
+
+function translatePage() {
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.dataset.i18n;
+    if (LANG[language]?.[key]) el.textContent = LANG[language][key];
+  });
+  $("origin").placeholder = language === "en" ? "e.g. Taipei Main Station" : t("origin");
+  $("destination").placeholder = language === "en" ? "e.g. Taipei 101" : t("destination");
+  $("waypoint").placeholder = language === "en" ? "e.g. Taipei City Hall" : t("waypoint");
+  updateModeMessage();
+  renderRoutes();
+  renderForecast();
+  applyExtraTranslations();
+}
+
+function applyExtraTranslations() {
+  const extra = {
+    "zh-TW":{qr:"▦ 我的 QR Code",theme:"🌙 深色模式",swap:"⇅ 互換起點／終點",home:"🏠 一鍵回家",saveHome:"儲存住家地址",fullscreen:"⛶ 全螢幕地圖",startNav:"🚀 在本 App 開始導航",stopNav:"停止導航",weather:"🌦️ 重新檢查沿途天氣",arrival:"📍 開啟 GPS 抵達提醒",clearHistory:"清除全部歷史紀錄",homeAddressPlaceholder:"輸入完整住家地址"},
+    "zh-CN":{qr:"▦ 我的二维码",theme:"🌙 深色模式",swap:"⇅ 交换起点／终点",home:"🏠 一键回家",saveHome:"保存家庭地址",fullscreen:"⛶ 全屏地图",startNav:"🚀 在本应用开始导航",stopNav:"停止导航",weather:"🌦️ 重新检查沿途天气",arrival:"📍 开启 GPS 抵达提醒",clearHistory:"清除全部历史记录",homeAddressPlaceholder:"输入完整家庭地址"},
+    en:{qr:"▦ My QR Code",theme:"🌙 Dark mode",swap:"⇅ Swap origin / destination",home:"🏠 Go home",saveHome:"Save home address",fullscreen:"⛶ Full-screen map",startNav:"🚀 Start in-app navigation",stopNav:"Stop navigation",weather:"🌦️ Check route weather again",arrival:"📍 Enable GPS arrival alert",clearHistory:"Clear all history",homeAddressPlaceholder:"Enter your home address"},
+    ja:{qr:"▦ QRコード",theme:"🌙 ダークモード",swap:"⇅ 出発地と目的地を交換",home:"🏠 自宅へ",saveHome:"自宅住所を保存",fullscreen:"⛶ 全画面地図",startNav:"🚀 アプリ内ナビを開始",stopNav:"ナビを停止",weather:"🌦️ 経路の天気を再確認",arrival:"📍 GPS到着通知を有効化",clearHistory:"履歴をすべて削除",homeAddressPlaceholder:"自宅住所を入力"},
+    ko:{qr:"▦ QR 코드",theme:"🌙 다크 모드",swap:"⇅ 출발지 / 목적지 바꾸기",home:"🏠 집으로",saveHome:"집 주소 저장",fullscreen:"⛶ 전체 화면 지도",startNav:"🚀 앱 내 내비게이션 시작",stopNav:"내비게이션 중지",weather:"🌦️ 경로 날씨 다시 확인",arrival:"📍 GPS 도착 알림 켜기",clearHistory:"기록 모두 삭제",homeAddressPlaceholder:"집 주소 입력"},
+    vi:{qr:"▦ Mã QR",theme:"🌙 Chế độ tối",swap:"⇅ Đổi điểm đi / đến",home:"🏠 Về nhà",saveHome:"Lưu địa chỉ nhà",fullscreen:"⛶ Bản đồ toàn màn hình",startNav:"🚀 Bắt đầu dẫn đường trong ứng dụng",stopNav:"Dừng dẫn đường",weather:"🌦️ Kiểm tra lại thời tiết tuyến đường",arrival:"📍 Bật cảnh báo đến nơi GPS",clearHistory:"Xóa toàn bộ lịch sử",homeAddressPlaceholder:"Nhập địa chỉ nhà"},
+    th:{qr:"▦ คิวอาร์โค้ด",theme:"🌙 โหมดมืด",swap:"⇅ สลับจุดเริ่มต้น / ปลายทาง",home:"🏠 กลับบ้าน",saveHome:"บันทึกที่อยู่บ้าน",fullscreen:"⛶ แผนที่เต็มหน้าจอ",startNav:"🚀 เริ่มนำทางในแอป",stopNav:"หยุดนำทาง",weather:"🌦️ ตรวจอากาศตามเส้นทางอีกครั้ง",arrival:"📍 เปิดการแจ้งเตือน GPS เมื่อถึง",clearHistory:"ล้างประวัติทั้งหมด",homeAddressPlaceholder:"ป้อนที่อยู่บ้าน"},
+    id:{qr:"▦ Kode QR",theme:"🌙 Mode gelap",swap:"⇅ Tukar asal / tujuan",home:"🏠 Pulang",saveHome:"Simpan alamat rumah",fullscreen:"⛶ Peta layar penuh",startNav:"🚀 Mulai navigasi dalam aplikasi",stopNav:"Hentikan navigasi",weather:"🌦️ Periksa cuaca rute lagi",arrival:"📍 Aktifkan peringatan tiba GPS",clearHistory:"Hapus semua riwayat",homeAddressPlaceholder:"Masukkan alamat rumah"},
+    ms:{qr:"▦ Kod QR",theme:"🌙 Mod gelap",swap:"⇅ Tukar asal / destinasi",home:"🏠 Pulang",saveHome:"Simpan alamat rumah",fullscreen:"⛶ Peta skrin penuh",startNav:"🚀 Mulakan navigasi dalam aplikasi",stopNav:"Hentikan navigasi",weather:"🌦️ Semak cuaca laluan semula",arrival:"📍 Aktifkan amaran ketibaan GPS",clearHistory:"Kosongkan semua sejarah",homeAddressPlaceholder:"Masukkan alamat rumah"},
+    fil:{qr:"▦ QR Code ko",theme:"🌙 Dark mode",swap:"⇅ Pagpalitin ang simula / destinasyon",home:"🏠 Umuwi",saveHome:"I-save ang address ng bahay",fullscreen:"⛶ Full-screen na mapa",startNav:"🚀 Simulan ang navigation sa app",stopNav:"Itigil ang navigation",weather:"🌦️ Suriin muli ang panahon sa ruta",arrival:"📍 I-on ang GPS arrival alert",clearHistory:"Burahin ang lahat ng history",homeAddressPlaceholder:"Ilagay ang address ng bahay"},
+    hi:{qr:"▦ मेरा QR कोड",theme:"🌙 डार्क मोड",swap:"⇅ प्रारंभ / गंतव्य बदलें",home:"🏠 घर जाएँ",saveHome:"घर का पता सहेजें",fullscreen:"⛶ पूर्ण स्क्रीन मानचित्र",startNav:"🚀 ऐप में नेविगेशन शुरू करें",stopNav:"नेविगेशन रोकें",weather:"🌦️ मार्ग का मौसम फिर जाँचें",arrival:"📍 GPS आगमन अलर्ट चालू करें",clearHistory:"सभी इतिहास मिटाएँ",homeAddressPlaceholder:"घर का पता दर्ज करें"},
+    fr:{qr:"▦ Mon QR Code",theme:"🌙 Mode sombre",swap:"⇅ Inverser départ / arrivée",home:"🏠 Rentrer chez moi",saveHome:"Enregistrer l’adresse du domicile",fullscreen:"⛶ Carte plein écran",startNav:"🚀 Démarrer la navigation dans l’app",stopNav:"Arrêter la navigation",weather:"🌦️ Revérifier la météo du trajet",arrival:"📍 Activer l’alerte GPS d’arrivée",clearHistory:"Effacer tout l’historique",homeAddressPlaceholder:"Saisir l’adresse du domicile"},
+    de:{qr:"▦ Mein QR-Code",theme:"🌙 Dunkelmodus",swap:"⇅ Start / Ziel tauschen",home:"🏠 Nach Hause",saveHome:"Wohnadresse speichern",fullscreen:"⛶ Vollbildkarte",startNav:"🚀 Navigation in der App starten",stopNav:"Navigation stoppen",weather:"🌦️ Streckenwetter erneut prüfen",arrival:"📍 GPS-Ankunftsalarm aktivieren",clearHistory:"Gesamten Verlauf löschen",homeAddressPlaceholder:"Wohnadresse eingeben"},
+    es:{qr:"▦ Mi código QR",theme:"🌙 Modo oscuro",swap:"⇅ Intercambiar origen / destino",home:"🏠 Ir a casa",saveHome:"Guardar dirección de casa",fullscreen:"⛶ Mapa a pantalla completa",startNav:"🚀 Iniciar navegación en la app",stopNav:"Detener navegación",weather:"🌦️ Volver a consultar el clima de la ruta",arrival:"📍 Activar aviso GPS de llegada",clearHistory:"Borrar todo el historial",homeAddressPlaceholder:"Introduce la dirección de casa"},
+    pt:{qr:"▦ Meu QR Code",theme:"🌙 Modo escuro",swap:"⇅ Trocar origem / destino",home:"🏠 Ir para casa",saveHome:"Salvar endereço de casa",fullscreen:"⛶ Mapa em tela cheia",startNav:"🚀 Iniciar navegação no app",stopNav:"Parar navegação",weather:"🌦️ Verificar novamente o clima da rota",arrival:"📍 Ativar alerta GPS de chegada",clearHistory:"Limpar todo o histórico",homeAddressPlaceholder:"Digite o endereço de casa"},
+    it:{qr:"▦ Il mio QR Code",theme:"🌙 Modalità scura",swap:"⇅ Scambia partenza / destinazione",home:"🏠 Vai a casa",saveHome:"Salva indirizzo di casa",fullscreen:"⛶ Mappa a schermo intero",startNav:"🚀 Avvia navigazione nell’app",stopNav:"Ferma navigazione",weather:"🌦️ Ricontrolla il meteo del percorso",arrival:"📍 Attiva avviso GPS di arrivo",clearHistory:"Cancella tutta la cronologia",homeAddressPlaceholder:"Inserisci l’indirizzo di casa"},
+    ru:{qr:"▦ Мой QR-код",theme:"🌙 Тёмная тема",swap:"⇅ Поменять начало / пункт назначения",home:"🏠 Домой",saveHome:"Сохранить домашний адрес",fullscreen:"⛶ Полноэкранная карта",startNav:"🚀 Начать навигацию в приложении",stopNav:"Остановить навигацию",weather:"🌦️ Проверить погоду по маршруту",arrival:"📍 Включить GPS-уведомление о прибытии",clearHistory:"Очистить всю историю",homeAddressPlaceholder:"Введите домашний адрес"},
+    ar:{qr:"▦ رمز QR الخاص بي",theme:"🌙 الوضع الداكن",swap:"⇅ تبديل البداية / الوجهة",home:"🏠 إلى المنزل",saveHome:"حفظ عنوان المنزل",fullscreen:"⛶ خريطة بملء الشاشة",startNav:"🚀 بدء الملاحة داخل التطبيق",stopNav:"إيقاف الملاحة",weather:"🌦️ إعادة فحص طقس المسار",arrival:"📍 تفعيل تنبيه الوصول عبر GPS",clearHistory:"مسح السجل بالكامل",homeAddressPlaceholder:"أدخل عنوان المنزل"},
+    tr:{qr:"▦ QR Kodum",theme:"🌙 Koyu mod",swap:"⇅ Başlangıç / varış yerini değiştir",home:"🏠 Eve git",saveHome:"Ev adresini kaydet",fullscreen:"⛶ Tam ekran harita",startNav:"🚀 Uygulama içi navigasyonu başlat",stopNav:"Navigasyonu durdur",weather:"🌦️ Güzergâh hava durumunu yeniden kontrol et",arrival:"📍 GPS varış uyarısını etkinleştir",clearHistory:"Tüm geçmişi temizle",homeAddressPlaceholder:"Ev adresinizi girin"}
+  };
+  const x = extra[language] || extra.en;
+  $("qrOpenBtn").textContent=x.qr; $("themeToggle").textContent=x.theme;
+  $("swapPoints").textContent=x.swap; $("goHome").textContent=x.home; $("saveHome").textContent=x.saveHome;
+  $("fullscreenMap").textContent=x.fullscreen; $("startNavigation").textContent=x.startNav;
+  $("stopNavigation").textContent=x.stopNav; $("checkRideWeather").textContent=x.weather;
+  $("enableArrivalAlert").textContent=x.arrival; $("clearHistory").textContent=x.clearHistory;
+}
+
+function updateModeMessage() {
+  const messages = {
+    student:"studentMsg",worker:"workerMsg",foreigner:"foreignerMsg"
+  };
+  $("user-mode-message").textContent = t(messages[userMode] || "studentMsg");
+  // 語言選擇器對所有使用者開放，不再限制外籍人士模式。 
+  $("foreigner-language-box").style.display = "block";
+  document.querySelectorAll(".user-mode-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.userMode === userMode);
+  });
+}
+
+function setUserMode(mode) {
+  if (!["student","worker","foreigner"].includes(mode)) return;
+  userMode = mode;
+  localStorage.setItem("trafficUserMode", mode);
+
+  if (mode === "student") {
+    priority = "cheap";
+    $("budget").value = "50";
+    document.querySelector('input[name="mode"][value="transit"]').checked = true;
+  } else if (mode === "worker") {
+    priority = "fast";
+    $("budget").value = "200";
+    document.querySelector('input[name="mode"][value="car"]').checked = true;
+  } else {
+    priority = "balanced";
+    // 保留使用者目前選擇的語言，不自動改成英文
+    $("language-select").value = language;
+    localStorage.setItem("trafficLanguage", language);
+    translatePage();
+  }
+  updatePriorityButtons();
+  updateModeMessage();
+  toast(t("userMode") + ": " + (LANG[language][mode] || mode));
+}
+
+function updatePriorityButtons() {
+  document.querySelectorAll("[data-priority]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.priority === priority);
+  });
+}
+
+function getMode() {
+  return document.querySelector('input[name="mode"]:checked')?.value || "car";
+}
+
+function getPreferenceName() {
+  const map = {
+    fast:"fast",cheap:"cheap",eco:"eco",balanced:"balanced",safe:"safe"
+  };
+  return t(map[priority] || "balanced");
+}
+
+
+function swapOriginDestination() {
+  const origin = $("origin").value;
+  $("origin").value = $("destination").value;
+  $("destination").value = origin;
+  toast("已互換起點與終點");
+}
+
+function saveHomeAddress() {
+  const address = $("homeAddress").value.trim();
+  if (!address) { toast("請先輸入住家地址"); return; }
+  localStorage.setItem("trafficHomeAddress", address);
+  toast("住家地址已儲存");
+}
+
+function goHome() {
+  const address = localStorage.getItem("trafficHomeAddress") || $("homeAddress").value.trim();
+  if (!address) { toast("請先設定並儲存住家地址"); $("homeAddress").focus(); return; }
+  $("homeAddress").value = address;
+  $("destination").value = address;
+  if (!$("origin").value.trim()) { toast("請先輸入目前起點，再按一鍵回家"); $("origin").focus(); return; }
+  planRoutes();
+}
+
+function setTheme(dark) {
+  document.body.classList.toggle("dark-mode", dark);
+  $("themeToggle").textContent = dark ? "☀️ 淺色模式" : "🌙 深色模式";
+  localStorage.setItem("trafficTheme", dark ? "dark" : "light");
+  setTimeout(() => map && map.invalidateSize(), 100);
+}
+
+function toggleFullscreenMap() {
+  const card = $("mapCard");
+  const fullscreen = card.classList.toggle("fullscreen-map");
+  $("fullscreenMap").textContent = fullscreen ? "⤢ 離開全螢幕" : "⛶ 全螢幕地圖";
+  document.body.style.overflow = fullscreen ? "hidden" : "";
+  setTimeout(() => map.invalidateSize(), 180);
+}
+
+function getArrivalTime(durationSeconds) {
+  const offset = departure === "now" ? 0 : Number(departure || 0);
+  const arrival = new Date(Date.now() + (offset + durationSeconds / 60) * 60000);
+  return arrival.toLocaleTimeString(language === "zh-TW" ? "zh-TW" : undefined, {
+    hour:"2-digit", minute:"2-digit", hour12:false
+  });
+}
+
+function initMap() {
+  map = L.map("realMap").setView([23.7, 120.9], 8);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  $("mapStatusText").textContent = t("mapReady");
+}
+
+function clearMap() {
+  parkingRequestId++;
+  routeLayers.forEach(layer => map.removeLayer(layer));
+  markers.forEach(marker => map.removeLayer(marker));
+  routeLayers = [];
+  markers = [];
+  clearParking();
+}
+
+function clearParking() {
+  parkingLayers.forEach(layer => map.removeLayer(layer));
+  parkingLayers = [];
+  const list = $("parkingList");
+  if (list) list.innerHTML = "";
+}
+
+function parkingDistanceMeters(from, to) {
+  const radians = value => value * Math.PI / 180;
+  const earthRadius = 6371000;
+  const dLat = radians(to[0] - from[0]);
+  const dLon = radians(to[1] - from[1]);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(from[0])) * Math.cos(radians(to[0])) * Math.sin(dLon / 2) ** 2;
+  return 2 * earthRadius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function parkingFeeLabel(tags) {
+  if (tags.fee === "yes") return "收費停車場";
+  if (tags.fee === "no") return "免費停車場";
+  return "費用請現場確認";
+}
+
+// TWD97 / TM2 zone 121 -> WGS84，供臺北市政府停車場座標使用
+function parkingTw97ToWgs84(x, y) {
+  const a=6378137, f=1/298.257222101, k0=0.9999, dx=250000, lon0=121*Math.PI/180;
+  const b=a*(1-f), e2=(a*a-b*b)/(a*a), e2p=(a*a-b*b)/(b*b);
+  x -= dx;
+  const M=y/k0, mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2*e2*e2/256));
+  const e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+  const J1=3*e1/2-27*e1**3/32, J2=21*e1*e1/16-55*e1**4/32, J3=151*e1**3/96, J4=1097*e1**4/512;
+  const fp=mu+J1*Math.sin(2*mu)+J2*Math.sin(4*mu)+J3*Math.sin(6*mu)+J4*Math.sin(8*mu);
+  const C1=e2p*Math.cos(fp)**2, T1=Math.tan(fp)**2, R1=a*(1-e2)/Math.pow(1-e2*Math.sin(fp)**2,1.5), N1=a/Math.sqrt(1-e2*Math.sin(fp)**2), D=x/(N1*k0);
+  const Q1=N1*Math.tan(fp)/R1, Q2=D*D/2, Q3=(5+3*T1+10*C1-4*C1*C1-9*e2p)*D**4/24, Q4=(61+90*T1+298*C1+45*T1*T1-3*C1*C1-252*e2p)*D**6/720;
+  const lat=fp-Q1*(Q2-Q3+Q4), Q5=D, Q6=(1+2*T1+C1)*D**3/6, Q7=(5-2*C1+28*T1-3*C1*C1+8*e2p+24*T1*T1)*D**5/120;
+  const lon=lon0+(Q5-Q6+Q7)/Math.cos(fp);
+  return [lat*180/Math.PI,lon*180/Math.PI];
+}
+
+async function loadTaipeiOfficialParking(destination) {
+  const base = "https://tcgbusfs.blob.core.windows.net/blobtcmsv/";
+  const [staticResponse, liveResponse] = await Promise.all([
+    fetch(base + "TCMSV_alldesc.xml", {cache:"no-store"}),
+    fetch(base + "TCMSV_allavailable.xml", {cache:"no-store"})
+  ]);
+  if (!staticResponse.ok || !liveResponse.ok) throw new Error("臺北市停車資料暫不可用");
+  const [staticText, liveText] = await Promise.all([staticResponse.text(),liveResponse.text()]);
+  const parser = new DOMParser();
+  const staticDoc = parser.parseFromString(staticText,"application/xml");
+  const liveDoc = parser.parseFromString(liveText,"application/xml");
+  if (staticDoc.querySelector("parsererror") || liveDoc.querySelector("parsererror")) throw new Error("臺北市停車資料解析失敗");
+  const getText = (el,tag) => el.querySelector(tag)?.textContent.trim() || "";
+  const getNum = (el,tag) => {
+    const n = Number.parseInt(getText(el,tag),10);
+    return Number.isFinite(n) ? n : null;
+  };
+  const live = new Map();
+  liveDoc.querySelectorAll("PARK").forEach(p => {
+    const id=getText(p,"ID");
+    if (id) live.set(id,{
+      car:getNum(p,"AVAILABLECAR"), motor:getNum(p,"AVAILABLEMOTOR"),
+      bus:getNum(p,"AVAILABLEBUS"), handicap:getNum(p,"AVAILABLEHANDICAP")
+    });
+  });
+  const lots=[];
+  staticDoc.querySelectorAll("PARK").forEach(p => {
+    const x=Number(getText(p,"TW97X")), y=Number(getText(p,"TW97Y"));
+    if (!(x>0 && y>0)) return;
+    const [lat,lon]=parkingTw97ToWgs84(x,y);
+    const distance=parkingDistanceMeters(destination,[lat,lon]);
+    if (distance>5000) return;
+    const id=getText(p,"ID"), avail=live.get(id);
+    lots.push({
+      id:"taipei:"+id, lat, lon, distance, source:"臺北市政府開放資料",
+      name:getText(p,"NAME") || "臺北市停車場",
+      address:getText(p,"ADDRESS") || getText(p,"Address"),
+      fee:getText(p,"PAYEX") || getText(p,"FareInfo"),
+      capacity:getNum(p,"TOTALCAR"),
+      available:avail && avail.car!=null && avail.car>=0 ? avail.car : null,
+      motorAvailable:avail && avail.motor!=null && avail.motor>=0 ? avail.motor : null,
+      tags:{}
+    });
+  });
+  return lots;
+}
+
+async function loadParkingLots(destination) {
+  const requestId = ++parkingRequestId;
+  const status = $("parkingStatus");
+  const list = $("parkingList");
+  clearParking();
+  status.textContent = "正在搜尋目的地 5 公里內的停車場，並查詢可用的即時車位資料……";
+  const query = `[out:json][timeout:35];(nwr["amenity"="parking"](around:5000,${destination[0]},${destination[1]}););out center tags;`;
+  const tasks = await Promise.allSettled([
+    fetch("https://overpass-api.de/api/interpreter", {
+      method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
+      body:"data=" + encodeURIComponent(query)
+    }).then(async response => {
+      if (!response.ok) throw new Error("OpenStreetMap 停車場服務暫不可用");
+      const data=await response.json();
+      return (data.elements || []).map(item => {
+        const lat=item.lat ?? item.center?.lat, lon=item.lon ?? item.center?.lon;
+        if (lat==null || lon==null) return null;
+        const tags=item.tags || {};
+        return {
+          id:`osm:${item.type}/${item.id}`,lat,lon,tags,
+          name:tags.name || tags["name:zh"] || tags["name:zh-TW"] || "未命名停車場",
+          address:tags["addr:full"] || [tags["addr:city"],tags["addr:district"],tags["addr:street"],tags["addr:housenumber"]].filter(Boolean).join(""),
+          fee:parkingFeeLabel(tags),capacity:tags.capacity ? Number(tags.capacity) : null,
+          available:null,source:"OpenStreetMap",
+          distance:parkingDistanceMeters(destination,[lat,lon])
+        };
+      }).filter(Boolean);
+    }),
+    loadTaipeiOfficialParking(destination)
+  ]);
+  if (requestId !== parkingRequestId) return;
+
+  let osmLots=[], taipeiLots=[];
+  if (tasks[0].status==="fulfilled") osmLots=tasks[0].value;
+  if (tasks[1].status==="fulfilled") taipeiLots=tasks[1].value;
+
+  // 以座標去重，優先保留含政府即時車位資料的紀錄
+  const lots=[...taipeiLots,...osmLots].sort((a,b)=>a.distance-b.distance);
+  const unique=[];
+  for (const lot of lots) {
+    const duplicate=unique.find(x=>parkingDistanceMeters([x.lat,x.lon],[lot.lat,lot.lon])<35);
+    if (!duplicate) unique.push(lot);
+    else if (lot.available!=null && duplicate.available==null) Object.assign(duplicate,lot);
+  }
+  unique.sort((a,b)=>a.distance-b.distance);
+
+  if (!unique.length) {
+    const failed=tasks.every(x=>x.status==="rejected");
+    status.textContent=failed
+      ? "目前停車場資料來源連線失敗，請稍後重新規劃路線。"
+      : "目的地 5 公里內沒有找到已登錄的停車場。";
+    return;
+  }
+
+  const liveCount=unique.filter(x=>x.available!=null).length;
+  status.textContent=`找到 ${unique.length} 處目的地 5 公里內的停車場；${liveCount} 處提供即時汽車剩餘車位。即時資料可能隨現場變動。`;
+
+  unique.forEach((lot,index) => {
+    const iconColor=lot.available==null ? "#7b3fc8" : lot.available===0 ? "#d93636" : lot.available<=5 ? "#e39a22" : "#15945b";
+    const icon=L.divIcon({
+      className:"",
+      html:`<span style="display:block;width:17px;height:17px;border-radius:50%;background:${iconColor};border:2px solid #fff;box-shadow:0 1px 5px #0007"></span>`,
+      iconSize:[17,17],iconAnchor:[8,8]
+    });
+    const availableText=lot.available==null ? "無即時車位資料" : (lot.available===0 ? "目前已滿" : `剩餘汽車車位 ${lot.available} 格`);
+    const popup=document.createElement("div");
+    const strong=document.createElement("strong"); strong.textContent=lot.name;
+    const detail=document.createElement("div");
+    detail.textContent=`距離目的地約 ${Math.round(lot.distance)} 公尺｜${availableText}`;
+    popup.append(strong,document.createElement("br"),detail);
+    const marker=L.marker([lot.lat,lot.lon],{icon}).addTo(map).bindPopup(popup);
+    parkingLayers.push(marker);
+
+    const item=document.createElement("div");
+    item.className="parking-item";
+    const title=document.createElement("h3"); title.textContent=`🅿️ ${lot.name}`;
+    const meta=document.createElement("div"); meta.className="parking-meta";
+    const capacity=lot.capacity!=null ? `總車位 ${lot.capacity} 格` : "總車位數未提供";
+    const address=lot.address ? `地址：${lot.address}` : "地址：資料來源未提供";
+    const fee=lot.fee || "費率請依現場公告";
+    meta.textContent=`距離目的地約 ${Math.round(lot.distance)} 公尺\n${address}\n${availableText}｜${capacity}\n${fee}\n資料來源：${lot.source}`;
+    item.append(title,meta);
+    item.addEventListener("click",()=>{map.setView([lot.lat,lot.lon],17);marker.openPopup();});
+    list.appendChild(item);
+  });
+}
+async function geocode(place) {
+  const response = await fetch(
+    "https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tw&q=" +
+    encodeURIComponent(place)
+  );
+  if (!response.ok) throw new Error("地點搜尋服務暫時無法使用");
+  const data = await response.json();
+  if (!data.length) throw new Error(t("noRoute"));
+  return [Number(data[0].lat), Number(data[0].lon)];
+}
+
+function osrmProfile(mode) {
+  if (mode === "bike") return "cycling";
+  if (mode === "walk") return "foot";
+  return "driving";
+}
+
+async function getOSRMRoutes(start, end, mode) {
+  const profile = osrmProfile(mode);
+  const url = `https://router.project-osrm.org/route/v1/${profile}/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson&alternatives=3&steps=true`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("OSRM 路線服務無法使用");
+  const data = await response.json();
+  if (data.code !== "Ok" || !data.routes?.length) throw new Error(t("noRoute"));
+
+  return data.routes.map((r, i) => ({
+    id:i+1,
+    name:i===0 ? t("recommended") : `${t("alternative")} ${i}`,
+    distanceMeters:r.distance,
+    durationSeconds:r.duration,
+    geometry:r.geometry.coordinates.map(c => [c[1],c[0]]),
+    source:"osrm",
+    steps:(r.legs || []).flatMap(leg => leg.steps || []).map(s => s.name).filter(Boolean).slice(0,8)
+  }));
+}
+
+function decodePolyline(encoded) {
+  let index=0, lat=0, lng=0, points=[];
+  while (index < encoded.length) {
+    let b, shift=0, result=0;
+    do { b=encoded.charCodeAt(index++)-63; result|=(b&0x1f)<<shift; shift+=5; } while (b>=0x20);
+    lat += (result&1) ? ~(result>>1) : (result>>1);
+    shift=0; result=0;
+    do { b=encoded.charCodeAt(index++)-63; result|=(b&0x1f)<<shift; shift+=5; } while (b>=0x20);
+    lng += (result&1) ? ~(result>>1) : (result>>1);
+    points.push([lat/1e5,lng/1e5]);
+  }
+  return points;
+}
+
+async function getGoogleRoutes(origin,destination,waypoint,mode) {
+  const departureMinutes = departure === "now" ? 0 : Number(departure) || 0;
+  const departureTime = new Date(Date.now() + departureMinutes * 60000).toISOString();
+  const response = await fetch("/api/routes", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      origin,destination,waypoint,mode,language,departureTime
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Google Routes API error");
+  if (data.source !== "google" || !data.routes?.length) return null;
+
+  return data.routes.map(r => ({
+    id:r.id,
+    name:r.description || `${t("alternative")} ${r.id}`,
+    distanceMeters:r.distanceMeters,
+    durationSeconds:r.durationSeconds,
+    geometry:r.encodedPolyline ? decodePolyline(r.encodedPolyline) : [],
+    source:"google",
+    staticDurationSeconds:r.staticDurationSeconds,
+    transitSteps:r.transitSteps || [],
+    transferCount:Number(r.transferCount || 0),
+    transitLegCount:Number(r.transitLegCount || 0),
+    fare:r.fare ?? null,
+    fareSource:r.fareSource || null
+  }));
+}
+
+function estimateCost(route,mode) {
+  const km = route.distanceMeters / 1000;
+  if (mode === "transit") return null;
+  if (mode === "walk" || mode === "bike") return 0;
+  if (mode === "scooter") return Math.round(km * 0.8);
+  return Math.round(km * 2.5 + 20);
+}
+
+function sortRoutes() {
+  const sort = $("sortRoutes").value;
+  currentRoutes.sort((a,b) => {
+    if (priority === "cheap" || sort === "cost") {
+      if (a.cost == null && b.cost == null) return a.durationSeconds - b.durationSeconds;
+      if (a.cost == null) return 1;
+      if (b.cost == null) return -1;
+      return a.cost - b.cost;
+    }
+    if (priority === "eco" || priority === "safe" || sort === "distance") return a.distanceMeters - b.distanceMeters;
+    if (priority === "balanced") {
+      const vals = {
+        time:[Math.min(...currentRoutes.map(r=>r.durationSeconds)),Math.max(...currentRoutes.map(r=>r.durationSeconds))],
+        cost:[Math.min(...currentRoutes.map(r=>r.cost)),Math.max(...currentRoutes.map(r=>r.cost))],
+        distance:[Math.min(...currentRoutes.map(r=>r.distanceMeters)),Math.max(...currentRoutes.map(r=>r.distanceMeters))]
+      };
+      const score = r => ["time","cost","distance"].reduce((sum,k,i) => {
+        const [lo,hi]=vals[k]; return sum+(hi===lo?0:(r[k==="time"?"durationSeconds":k==="cost"?"cost":"distanceMeters"]-lo)/(hi-lo))*[.5,.3,.2][i];
+      },0);
+      return score(a)-score(b);
+    }
+    return a.durationSeconds - b.durationSeconds;
+  });
+}
+
+function priorityColor(value = priority) {
+  return ({fast:"#e53935",cheap:"#1976d2",eco:"#2e9d50",balanced:"#8e44ad",safe:"#f28c28"})[value] || "#8e44ad";
+}
+function drawRoutes(start,end) {
+  clearMap();
+  // 路線偏好的顏色只用於目前選取的路線；圖例顏色固定代表各偏好，不能隨按鈕切換而改變。
+  const selectedColor = priorityColor();
+  const bounds = [];
+  markers.push(L.marker(start).addTo(map).bindPopup(t("origin")));
+  markers.push(L.marker(end).addTo(map).bindPopup(t("destination")));
+  currentRoutes.forEach((route,index) => {
+    if (!route.geometry?.length) return;
+    const line = L.polyline(route.geometry,{
+      color:selectedColor,
+      weight:route.id===selectedRouteId ? 8 : 5,
+      opacity:route.id===selectedRouteId ? 0.98 : 0.48,
+      dashArray:route.id===selectedRouteId ? null : "8 7"
+    }).addTo(map);
+    line.on("click",() => selectRoute(route.id));
+    routeLayers.push(line);
+    bounds.push(...route.geometry);
+  });
+  if (bounds.length) map.fitBounds(L.latLngBounds(bounds),{padding:[30,30]});
+  else map.fitBounds([start,end],{padding:[40,40]});
+}
+
+function formatDuration(seconds) {
+  const mins = Math.max(1,Math.round(seconds/60));
+  return `${mins} ${t("minutes")}`;
+}
+
+function renderRoutes() {
+  const list = $("routeList");
+  if (!currentRoutes.length) return;
+  sortRoutes();
+  list.innerHTML = "";
+  currentRoutes.forEach((route,index) => {
+    const card = document.createElement("div");
+    card.className = "route-card" + (route.id === selectedRouteId ? " selected" : "");
+    card.style.borderLeft = `6px solid ${priorityColor()}`;
+    const km = (route.distanceMeters/1000).toFixed(1);
+    card.innerHTML = `
+      <h3>${index===0 ? "⭐ " : ""}${escapeHTML(route.name)}</h3>
+      <div class="route-info"><span>${t("duration")}</span><strong>${formatDuration(route.durationSeconds)}</strong></div>
+      <div class="route-info"><span>${t("distance")}</span><strong>${km} ${t("km")}</strong></div>
+      <div class="route-info"><span>${t("cost")}</span><strong>${route.cost == null ? "官方票價未回傳" : `NT$ ${route.cost}`}</strong></div>
+      <div class="route-note">${route.source==="google" ? t("google") : t("osrm")} · ${t("estimated")}</div>
+    `;
+    card.addEventListener("click",() => selectRoute(route.id));
+    list.appendChild(card);
+  });
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+const HISTORY_KEY = "trafficRouteHistory";
+function getRouteHistory() {
+  try {
+    const value = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+function getTransportLabel(mode) {
+  return ({car:"汽車", scooter:"機車", transit:"大眾運輸", bike:"自行車", walk:"步行"})[mode] || mode || "未記錄";
+}
+function getDepartureLabel(value) {
+  if (value === "now" || value == null || value === "") return "立即出發";
+  return `${value} 分鐘後出發`;
+}
+function saveCurrentRouteHistory() {
+  if (!currentRoutes.length) return;
+  const selected = currentRoutes.find(r => r.id === selectedRouteId) || currentRoutes[0];
+  const now = new Date();
+  const entry = {
+    id: Date.now(),
+    queriedAt: now.toISOString(),
+    date: now.toLocaleString("zh-TW", { hour12: false }),
+    origin: $("origin").value.trim(),
+    destination: $("destination").value.trim(),
+    waypoint: $("waypoint").value.trim(),
+    mode: getMode(),
+    departure,
+    priority, userMode, language,
+    routeName: selected?.name || "",
+    distanceMeters: selected?.distanceMeters || 0,
+    durationSeconds: selected?.durationSeconds || 0,
+    cost: selected?.cost || 0
+  };
+  const history = getRouteHistory();
+  if (history.length && history[0].origin === entry.origin &&
+      history[0].destination === entry.destination &&
+      history[0].waypoint === entry.waypoint && history[0].mode === entry.mode &&
+      Date.now() - Number(history[0].id) < 60000) return;
+  history.unshift(entry);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)));
+  renderRouteHistory();
+}
+function deleteRouteHistory(id) {
+  const updated = getRouteHistory().filter(entry => String(entry.id) !== String(id));
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+  renderRouteHistory();
+  toast("已刪除這筆歷史紀錄");
+}
+function renderRouteHistory() {
+  const list = $("historyList");
+  if (!list) return;
+  const history = getRouteHistory();
+  list.innerHTML = "";
+  if (!history.length) {
+    list.innerHTML = '<p style="font-size:13px;color:var(--muted);padding:8px 0">目前沒有歷史紀錄。完成一次路線查詢後，紀錄會自動出現在這裡。</p>';
+    return;
+  }
+  history.forEach(entry => {
+    const item = document.createElement("div");
+    item.className = "history-item";
+    item.style.cssText = "border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:var(--card);";
+
+    const dateText = entry.date || (entry.queriedAt ? new Date(entry.queriedAt).toLocaleString("zh-TW", {hour12:false}) : "時間未記錄");
+    const title = document.createElement("div");
+    title.style.cssText = "font-weight:700;line-height:1.5;margin-bottom:7px;overflow-wrap:anywhere;";
+    title.textContent = `${entry.origin || "未記錄起點"} → ${entry.destination || "未記錄目的地"}`;
+
+    const details = document.createElement("div");
+    details.style.cssText = "font-size:12px;line-height:1.8;color:var(--muted);margin-bottom:9px;";
+    const rows = [
+      `🕒 查詢時間：${dateText}`,
+      `🚌 通勤方式：${getTransportLabel(entry.mode)}`,
+      `📍 查詢地點：${entry.origin || "未記錄"} → ${entry.destination || "未記錄"}`,
+      `🚦 出發設定：${getDepartureLabel(entry.departure)}`,
+      entry.waypoint ? `📌 途經地點：${entry.waypoint}` : "",
+      entry.routeName ? `路線：${entry.routeName}` : "",
+      entry.durationSeconds ? `⏱️ 預估時間：約 ${Math.round(entry.durationSeconds / 60)} 分鐘` : "",
+      entry.distanceMeters ? `📏 距離：約 ${(entry.distanceMeters / 1000).toFixed(1)} 公里` : "",
+      entry.cost != null ? `💰 預估費用：NT$ ${entry.cost}` : ""
+    ].filter(Boolean);
+    details.textContent = rows.join("\n");
+    details.style.whiteSpace = "pre-line";
+
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;gap:8px;";
+    const load = document.createElement("button");
+    load.type = "button";
+    load.className = "history-load";
+    load.textContent = "重新查詢這條路線";
+    load.style.cssText = "flex:1;";
+    load.addEventListener("click", () => {
+      $("origin").value = entry.origin || "";
+      $("destination").value = entry.destination || "";
+      $("waypoint").value = entry.waypoint || "";
+      const modeInput = document.querySelector(`input[name="mode"][value="${entry.mode}"]`);
+      if (modeInput) modeInput.checked = true;
+      if (entry.departure != null) departure = entry.departure;
+      priority = entry.priority || "fast";
+      userMode = entry.userMode || userMode;
+      language = entry.language || language;
+      updatePriorityButtons();
+      updateModeMessage();
+      document.querySelectorAll("[data-depart]").forEach(button => {
+        button.classList.toggle("active", String(button.dataset.depart) === String(departure));
+      });
+      toast("已載入歷史查詢資料，正在重新規劃…");
+      planRoutes();
+    });
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "history-delete";
+    del.textContent = "單筆刪除";
+    del.style.cssText = "background:#fff1f1;color:#b33;white-space:nowrap;";
+    del.addEventListener("click", () => deleteRouteHistory(entry.id));
+
+    actions.append(load, del);
+    item.append(title, details, actions);
+    list.appendChild(item);
+  });
+}
+
+function updateRecommendation(route) {
+  if (!route) return;
+  const mode = getMode();
+  const km = route.distanceMeters / 1000;
+  const minutes = Math.max(1, Math.round(route.durationSeconds / 60));
+  const labels = {fast:"優先考量預估抵達時間",cheap:"優先考量目前系統估算費用",eco:"以路線距離較短作為環保代理指標（非實際碳排量）",balanced:"綜合時間、估算費用與距離進行排序",safe:"目前沒有可驗證的事故或道路安全資料，因此不能將此路線視為已確認最安全"};
+  const pref = labels[priority] || labels.balanced;
+  const routeRank = currentRoutes.findIndex(r => r.id === route.id) + 1;
+  const summary = `目前選擇「${getPreferenceName()}」偏好；${pref}。此為依現有路線資料與排序規則產生的建議，不代表已由 AI 驗證道路安全。`;
+  $("recommendationSummary").textContent = summary;
+  $("recommendationDetails").innerHTML = `
+    <div class="reason-row"><span>目前路線排序</span><strong>第 ${routeRank} 條／共 ${currentRoutes.length} 條</strong></div>
+    <div class="reason-row"><span>預估時間</span><strong>${minutes} 分鐘</strong></div>
+    <div class="reason-row"><span>路線距離</span><strong>${km.toFixed(1)} 公里</strong></div>
+    <div class="reason-row"><span>交通方式</span><strong>${escapeHTML(getTransportLabel(mode))}</strong></div>`;
+  let formula = "步行／自行車：目前估算為 NT$ 0。";
+  if (mode === "transit") formula = `大眾運輸粗估：依距離估算（約 NT$ ${route.cost}），實際票價依營運業者、路線及轉乘規則為準。`;
+  else if (mode === "scooter") formula = `機車粗估：距離 × 系統估算係數（約 NT$ ${route.cost}），未包含可確認的實際油價及停車費。`;
+  else if (mode === "car") formula = `汽車粗估：距離 × 系統估算係數並加固定估算值（約 NT$ ${route.cost}），未能即時核實油耗、過路費及停車費。`;
+  $("costBreakdown").innerHTML = `<strong>費用估算說明</strong><br>${formula}<br><span style="color:var(--muted)">請將此金額視為比較用估算，不是實際收費或保證價格。</span>`;
+  const modes = ["car","scooter","transit","bike","walk"];
+  const comparison = modes.map(m => ({mode:m,cost:estimateCost(route,m)})).sort((a,b)=>a.cost-b.cost);
+  $("transportCostComparison").innerHTML = `<strong>相同路線距離的交通方式費用比較（粗估）</strong>` + comparison.map(item =>
+    `<div class="reason-row"><span>${escapeHTML(getTransportLabel(item.mode))}${item.mode===mode?"（目前選擇）":""}</span><strong>約 NT$ ${item.cost}</strong></div>`
+  ).join("") + `<span style="color:var(--muted)">此比較僅套用系統內部估算公式；未取得各業者即時票價、實際油耗、停車與轉乘資料，不能視為報價。</span>`;
+}
+
+function updateAIReasoning(route) {
+  const target = $("aiReasoningContent");
+  if (!target || !route) return;
+  const routes = currentRoutes.slice();
+  const rank = routes.findIndex(r => r.id === route.id) + 1;
+  const km = Number(route.distanceMeters || 0) / 1000;
+  const minutes = Math.max(1, Math.round(Number(route.durationSeconds || 0) / 60));
+  const minTime = Math.min(...routes.map(r => Number(r.durationSeconds || Infinity)));
+  const minCost = Math.min(...routes.map(r => Number(r.cost || 0)));
+  const minDistance = Math.min(...routes.map(r => Number(r.distanceMeters || Infinity)));
+  const maxTime = Math.max(...routes.map(r => Number(r.durationSeconds || 0)));
+  const maxCost = Math.max(...routes.map(r => Number(r.cost || 0)));
+  const maxDistance = Math.max(...routes.map(r => Number(r.distanceMeters || 0)));
+  const steps = [];
+  const add = (heading, body) => steps.push({heading, body});
+
+  add("1. 先確認本次規劃條件", `從「${$("origin").value.trim()}」前往「${$("destination").value.trim()}」，交通方式為${getTransportLabel(getMode())}；目前取得 ${routes.length} 條可比較路線，資料來源為 ${route.source === "google" ? "Google 路線" : "OSRM 道路路線服務"}。`);
+
+  if (priority === "balanced") {
+    add("2. AI 綜合評估方式", "將可取得的預估時間、系統估算費用及路線距離做相對化比較，再依時間 50%、費用 30%、距離 20% 加權；分數越低代表在這三項指標間越均衡。這是網站目前採用的排序規則，不代表使用生成式 AI 讀取了未提供的即時路況或個人偏好。");
+  } else if (priority === "fast") {
+    add("2. 評估方式", "目前偏好是最快抵達，因此優先依路線服務回傳的預估行車／移動時間排序。");
+  } else if (priority === "cheap") {
+    add("2. 評估方式", "目前偏好是最省錢，因此優先依網站估算費用排序；費用是距離推估值，不是即時票價或實際油資。");
+  } else if (priority === "eco") {
+    add("2. 評估方式", "目前偏好是最環保，系統以路線距離較短作為環保代理指標；目前沒有實際車種能耗或碳排資料，因此不能視為精確碳排比較。");
+  } else {
+    add("2. 評估方式", "目前偏好是優先安全，但系統沒有可驗證的即時事故、道路危險或安全評分資料；因此不能宣稱此路線已確認最安全。現階段以距離作為排序參考。");
+  }
+
+  add("3. 目前選中路線的數據", `第 ${rank} 條路線；預估 ${minutes} 分鐘、${km.toFixed(1)} 公里、費用約 NT$ ${Number(route.cost || 0)}。`);
+  if (routes.length > 1) {
+    const differences = [];
+    if (Number(route.durationSeconds) === minTime) differences.push("預估時間是目前路線中最短");
+    else differences.push(`比最快路線約多 ${Math.max(0, Math.round((Number(route.durationSeconds)-minTime)/60))} 分鐘`);
+    if (Number(route.cost) === minCost) differences.push("估算費用最低");
+    else differences.push(`比最低估算費用多約 NT$ ${Math.max(0, Number(route.cost)-minCost)}`);
+    if (Number(route.distanceMeters) === minDistance) differences.push("路線距離最短");
+    else differences.push(`比最短路線多約 ${(Math.max(0, Number(route.distanceMeters)-minDistance)/1000).toFixed(1)} 公里`);
+    add("4. 與其他路線比較", `${differences.join("；")}。所有比較均以本次成功取得的 ${routes.length} 條路線為範圍。`);
+    if (priority === "balanced") {
+      add("5. 最終推薦理由", rank === 1 ? "這條路線在時間、估算費用與距離的加權結果中排名第一，因此被選為目前的 AI 綜合推薦。" : "這條路線目前不是綜合排序第一名；若你手動選擇它，以上仍會呈現它與其他路線的客觀差異。可切回綜合排序查看系統首選。");
+    } else {
+      add("5. 最終推薦理由", `依「${getPreferenceName()}」的排序規則，這條路線目前排名第 ${rank}；推薦結果會隨偏好切換而更新。`);
+    }
+  } else {
+    add("4. 比較限制", "目前只取得一條可用路線，沒有足夠的替代路線可供比較；推薦理由僅根據這條路線的已取得資料說明。");
+  }
+  add("資料限制", `預估時間範圍約 ${Math.round(minTime/60)}–${Math.round(maxTime/60)} 分鐘，估算費用約 NT$ ${minCost}–${maxCost}，距離約 ${(minDistance/1000).toFixed(1)}–${(maxDistance/1000).toFixed(1)} 公里。若資料來源沒有提供即時車流，時間不代表即時交通狀況；系統也不會展示模型的私人內部思考，而是提供可檢查的評估步驟與推薦依據。`);
+
+  target.replaceChildren(...steps.map(step => {
+    const item = document.createElement("div");
+    item.className = "thinking-step";
+    const heading = document.createElement("strong");
+    heading.textContent = step.heading;
+    const body = document.createElement("span");
+    body.textContent = step.body;
+    item.append(heading, body);
+    return item;
+  }));
+}
+
+function selectRoute(id) {
+  selectedRouteId = id;
+  const route = currentRoutes.find(r => r.id === id);
+  if (!route) return;
+  // 切換路線時同步重畫地圖，避免卡片已切換但地圖仍顯示舊路線。
+  if (lastOrigin && lastDestination && route.geometry?.length) {
+    drawRoutes(lastOrigin,lastDestination);
+  }
+  $("metricDistance").textContent = (route.distanceMeters/1000).toFixed(1)+" "+t("km");
+  $("metricTime").textContent = formatDuration(route.durationSeconds);
+  $("metricCost").textContent = "NT$ "+route.cost;
+  $("metricSource").textContent = route.source === "google" ? "Google" : "OSRM";
+  $("metricArrival").textContent = getArrivalTime(route.durationSeconds);
+  renderRoutes();
+  renderForecast();
+  updateRecommendation(route);
+  updateAIReasoning(route);
+}
+
+function renderForecast() {
+  const route = currentRoutes.find(r => r.id === selectedRouteId) || currentRoutes[0];
+  if (!route) return;
+  const extra = forecast === "15" ? 1.03 : forecast === "30" ? 1.06 : forecast === "60" ? 1.1 : 1;
+  const minutes = Math.round(route.durationSeconds/60*extra);
+  $("forecastContent").textContent =
+    `${t("duration")}：${minutes} ${t("minutes")}。${t("trafficLimit")}`;
+}
+
+
+// ===== 機車沿途天氣與抵達提醒 =====
+let arrivalWatchId = null;
+let arrivalNotified = false;
+let rainAlertLastAt = 0;
+let weatherCheckTimer = null;
+
+function rideDepartureDate() {
+  const offset = departure === "now" ? 0 : Number(departure || 0);
+  return new Date(Date.now() + offset * 60000);
+}
+function rideWeatherMessage(text, type="neutral") {
+  const box = $("rideWeatherStatus");
+  box.className = "ride-alert " + type;
+  box.textContent = text;
+}
+function rideRouteSamples(route) {
+  const pts = route?.geometry || [];
+  if (!pts.length) return lastOrigin && lastDestination ? [lastOrigin,lastDestination] : [];
+  const count = Math.min(5, pts.length);
+  const out = [];
+  for (let i=0;i<count;i++) {
+    const idx = Math.round(i*(pts.length-1)/Math.max(1,count-1));
+    const p = pts[idx];
+    out.push(Array.isArray(p) ? p : [p.lat,p.lng]);
+  }
+  return out;
+}
+async function fetchPointWeather(lat, lon, at) {
+  const url = new URL("https://api.open-meteo.com/v1/forecast");
+  url.search = new URLSearchParams({
+    latitude:String(lat), longitude:String(lon),
+    hourly:"precipitation_probability,precipitation,weather_code",
+    forecast_days:"2", timezone:"auto"
+  }).toString();
+  const response = await fetch(url.toString(), {cache:"no-store"});
+  if (!response.ok) throw new Error("天氣服務暫時無法連線");
+  const data = await response.json();
+  const times = data.hourly?.time || [];
+  if (!times.length) throw new Error("目前沒有可用的逐時天氣資料");
+  let best = 0, bestDiff = Infinity;
+  for (let i=0;i<times.length;i++) {
+    const diff = Math.abs(new Date(times[i]).getTime() - at.getTime());
+    if (diff < bestDiff) { best=i; bestDiff=diff; }
+  }
+  return {
+    time:times[best],
+    probability:Number(data.hourly.precipitation_probability?.[best] ?? 0),
+    precipitation:Number(data.hourly.precipitation?.[best] ?? 0),
+    code:Number(data.hourly.weather_code?.[best] ?? 0)
+  };
+}
+function weatherCodeText(code) {
+  if ([51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(code)) return "有降雨或降水現象";
+  if ([1,2,3,45,48].includes(code)) return "多雲／有霧";
+  return "降雨訊號較低";
+}
+async function checkRideWeather(showToast=true) {
+  if (getMode() !== "scooter") {
+    rideWeatherMessage("目前交通方式不是機車。切換成「機車」並完成路線規劃，即可檢查沿途雨勢。","neutral");
+    $("rideWeatherDetails").textContent = "";
+    return;
+  }
+  const route = currentRoutes.find(r => r.id === selectedRouteId) || currentRoutes[0];
+  if (!route || !lastOrigin || !lastDestination) {
+    rideWeatherMessage("請先輸入起點與目的地，並按「開始 AI 路線分析」。","neutral");
+    return;
+  }
+  rideWeatherMessage("正在依照預計騎乘時間查詢沿途天氣……","neutral");
+  $("rideWeatherDetails").textContent = "";
+  try {
+    const samples = rideRouteSamples(route);
+    const departAt = rideDepartureDate();
+    const rideSeconds = Number(route.durationSeconds || 0);
+    const results = await Promise.all(samples.map((point,index) => {
+      const fraction = samples.length <= 1 ? 1 : index/(samples.length-1);
+      const at = new Date(departAt.getTime() + rideSeconds*fraction*1000);
+      return fetchPointWeather(point[0],point[1],at).then(weather => ({weather,at,index}));
+    }));
+    const maxChance = Math.max(...results.map(x => x.weather.probability));
+    const rainPoints = results.filter(x => x.weather.probability >= 40 || x.weather.precipitation >= 0.2);
+    const lines = results.map((x,i) => {
+      const label = i===0 ? "起點附近" : i===results.length-1 ? "目的地附近" : `沿途路段 ${i}`;
+      const time = x.at.toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit",hour12:false});
+      return `<div class="ride-weather-point"><strong>${label}</strong>｜約 ${time}<br>降雨機率：${x.weather.probability}%｜${weatherCodeText(x.weather.code)}</div>`;
+    }).join("");
+    $("rideWeatherDetails").innerHTML = lines;
+    if (rainPoints.length) {
+      rideWeatherMessage(`🌧️ 建議攜帶雨衣！沿途部分路段降雨機率約 ${maxChance}%，騎乘前請確認雨具並注意路面濕滑。`,"warn");
+      const now = Date.now();
+      if (now-rainAlertLastAt > 30*60*1000) {
+        toast("🌧️ 機車提醒：沿途可能下雨，建議帶雨衣！");
+        rainAlertLastAt = now;
+        sendRideNotification("機車雨天提醒","沿途可能降雨，建議攜帶雨衣並注意路面濕滑。");
+      }
+    } else {
+      rideWeatherMessage(`☀️ 目前預報沿途降雨風險偏低（最高降雨機率 ${maxChance}%）。仍建議出發前再次確認天氣。`,"safe");
+    }
+    if (showToast) toast("已更新機車沿途天氣");
+  } catch (error) {
+    console.error("沿途天氣查詢失敗：",error);
+    rideWeatherMessage("暫時無法取得沿途天氣。請檢查網路連線，稍後再試。","neutral");
+  }
+}
+function sendRideNotification(title, body) {
+  if ("Notification" in window && Notification.permission === "granted") {
+    try { new Notification(title,{body,tag:"ride-weather-arrival"}); } catch(e) {}
+  }
+}
+async function enableArrivalTracking() {
+  if (!("geolocation" in navigator)) {
+    $("arrivalAlertStatus").textContent = "此瀏覽器不支援 GPS 定位。";
+    return;
+  }
+  if (!lastDestination) {
+    $("arrivalAlertStatus").textContent = "請先完成路線規劃，系統才知道目的地位置。";
+    return;
+  }
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch(e) {}
+  }
+  if (arrivalWatchId !== null) navigator.geolocation.clearWatch(arrivalWatchId);
+  arrivalNotified = false;
+  $("arrivalAlertStatus").textContent = "正在等待 GPS 定位……請保持網頁開啟，並允許定位權限。";
+  arrivalWatchId = navigator.geolocation.watchPosition(position => {
+    const here = [position.coords.latitude,position.coords.longitude];
+    const meters = parkingDistanceMeters(here,lastDestination);
+    $("arrivalAlertStatus").textContent = `GPS 追蹤中｜距離目的地約 ${Math.round(meters)} 公尺。接近 300 公尺內時提醒。`;
+    if (meters <= 300 && !arrivalNotified) {
+      arrivalNotified = true;
+      const msg = "🏁 快到目的地了！距離約 300 公尺，請減速並注意周遭車況。";
+      toast(msg);
+      sendRideNotification("即將抵達目的地",msg);
+      $("arrivalAlertStatus").textContent = "已提醒你即將抵達目的地。";
+    }
+  }, error => {
+    $("arrivalAlertStatus").textContent = "無法取得定位：" + error.message + "。請確認網站使用 HTTPS 並允許定位。";
+  }, {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
+}
+function stopArrivalTracking() {
+  if (arrivalWatchId !== null) navigator.geolocation.clearWatch(arrivalWatchId);
+  arrivalWatchId = null;
+  $("arrivalAlertStatus").textContent = "GPS 抵達提醒已停止。";
+}
+
+// ===== 塞車自動重新規劃 =====
+let rerouteTimer = null;
+let rerouteBusy = false;
+let rerouteEnabled = false;
+const REROUTE_INTERVAL_MS = 120000; // 每 2 分鐘檢查
+const REROUTE_MIN_SAVING_SECONDS = 300; // 替代路線至少省 5 分鐘
+const REROUTE_MIN_SAVING_RATIO = 0.15; // 或至少省 15%
+
+function setRerouteStatus(message) {
+  const el = $("rerouteStatus");
+  if (el) el.textContent = message;
+}
+function stopAutoReroute() {
+  if (rerouteTimer) clearInterval(rerouteTimer);
+  rerouteTimer = null;
+  rerouteBusy = false;
+}
+function startAutoReroute() {
+  stopAutoReroute();
+  if (!currentRoutes.length || lastRouteSource !== "google") {
+    setRerouteStatus("目前路線不是 Google 即時交通路線，無法啟用可靠的塞車監測。請先重新規劃並取得 Google 路線。");
+    $("autoRerouteToggle").checked = false;
+    rerouteEnabled = false;
+    return;
+  }
+  rerouteEnabled = true;
+  setRerouteStatus("已啟用：每 2 分鐘檢查交通時間，符合條件時自動切換。請保持網頁開啟。");
+  rerouteTimer = setInterval(checkTrafficAndReroute, REROUTE_INTERVAL_MS);
+  checkTrafficAndReroute();
+}
+async function checkTrafficAndReroute() {
+  if (!rerouteEnabled || rerouteBusy || !currentRoutes.length || lastRouteSource !== "google") return;
+  rerouteBusy = true;
+  try {
+    const origin = $("origin").value.trim();
+    const destination = $("destination").value.trim();
+    const waypoint = $("waypoint").value.trim();
+    const mode = getMode();
+    const fresh = await getGoogleRoutes(origin,destination,waypoint,mode);
+    if (!fresh || fresh.length < 1) { setRerouteStatus("本次檢查未取得可用的 Google 路線，稍後再試。"); return; }
+    const updated = fresh.map(r => ({...r,cost:estimateCost(r,mode)}));
+    const selected = updated.find(r => r.id === selectedRouteId) || updated[0];
+    const best = updated.reduce((a,b) => b.durationSeconds < a.durationSeconds ? b : a, updated[0]);
+    // 先更新時間等資料，但維持原本選路，只有差距足夠才改道
+    currentRoutes = updated;
+    const saving = selected.durationSeconds - best.durationSeconds;
+    const enough = saving >= REROUTE_MIN_SAVING_SECONDS ||
+      (selected.durationSeconds > 0 && saving / selected.durationSeconds >= REROUTE_MIN_SAVING_RATIO);
+    if (best.id !== selectedRouteId && saving > 0 && enough) {
+      const oldName = selected.name;
+      selectedRouteId = best.id;
+      drawRoutes(lastOrigin,lastDestination);
+      renderRoutes();
+      selectRoute(best.id);
+      setRerouteStatus(`🚦偵測到路線時間差異，已自動切換：${oldName} → ${best.name}。預估節省 ${Math.round(saving/60)} 分鐘。`);
+      toast(`塞車自動改道：預計節省 ${Math.round(saving/60)} 分鐘`);
+      saveCurrentRouteHistory();
+    } else {
+      renderRoutes();
+      selectRoute(selectedRouteId);
+      setRerouteStatus(`交通檢查完成：目前推薦路線維持不變。${new Date().toLocaleTimeString()}`);
+    }
+  } catch (error) {
+    console.warn("自動改道檢查失敗：",error);
+    setRerouteStatus("檢查失敗，將於下一輪重試。" + (error.message || ""));
+  } finally {
+    rerouteBusy = false;
+  }
+}
+
+
+// ===== App 內建 GPS 導航：不會跳轉 Google Maps =====
+let navigationWatchId=null, navigationMarker=null, navigationAccuracy=null;
+let navigationActive=false, navigationVoice=true, navProgressIndex=0, navCurrentPosition=null;
+let lastNavAnnouncement="", navLastFollowAt=0;
+function navDistance(a,b){const R=6371000,r=x=>x*Math.PI/180,d1=r(b[0]-a[0]),d2=r(b[1]-a[1]);const x=Math.sin(d1/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(d2/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+function navBearing(a,b){const r=x=>x*Math.PI/180,d=x=>x*180/Math.PI,p1=r(a[0]),p2=r(b[0]),dl=r(b[1]-a[1]);return (d(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl)))+360)%360;}
+function navSpeak(msg){if(!navigationVoice||!window.speechSynthesis||!msg||msg===lastNavAnnouncement)return;lastNavAnnouncement=msg;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang='zh-TW';u.rate=1.05;speechSynthesis.speak(u);}
+function activeNavRoute(){return currentRoutes.find(r=>r.id===selectedRouteId)||currentRoutes[0];}
+function updateInAppNavigation(pos){if(!navigationActive)return;const here=[pos.coords.latitude,pos.coords.longitude];navCurrentPosition=here;const route=activeNavRoute();const pts=(route?.geometry||[]).map(p=>Array.isArray(p)?p:[p.lat,p.lng]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));if(!pts.length){$('navInstruction').textContent='這條路線沒有可用的導航座標，請重新規劃。';return;}
+ if(navigationMarker)navigationMarker.setLatLng(here);else{const icon=L.divIcon({className:'',html:'<div class="nav-user-marker"></div>',iconSize:[24,24],iconAnchor:[12,12]});navigationMarker=L.marker(here,{icon,zIndexOffset:2000,interactive:false}).addTo(map);}
+ if(navigationAccuracy)map.removeLayer(navigationAccuracy);if(pos.coords.accuracy)navigationAccuracy=L.circle(here,{radius:Math.min(pos.coords.accuracy,100),color:'#1685ff',weight:1,fillOpacity:.06,interactive:false}).addTo(map);
+ let near=navProgressIndex,nearD=Infinity;for(let i=Math.max(0,navProgressIndex-2);i<Math.min(pts.length,navProgressIndex+100);i++){const d=navDistance(here,pts[i]);if(d<nearD){nearD=d;near=i;}}if(near>=navProgressIndex-1)navProgressIndex=Math.max(navProgressIndex,near);
+ let remain=navDistance(here,pts[navProgressIndex]);for(let i=navProgressIndex;i<pts.length-1;i++)remain+=navDistance(pts[i],pts[i+1]);const destD=navDistance(here,lastDestination);const speed=Number.isFinite(pos.coords.speed)&&pos.coords.speed>0?pos.coords.speed:null;const etaMin=Math.max(1,Math.ceil(remain/Math.max(speed||8,2)/60));
+ $('navRemaining').textContent=remain>1000?(remain/1000).toFixed(1)+' km':Math.round(remain)+' m';$('navEta').textContent=new Date(Date.now()+etaMin*60000).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});$('navSpeed').textContent=speed!==null?Math.round(speed*3.6)+' km/h':'定位中';
+ let msg='沿著規劃路線繼續前進';if(destD<35)msg='即將抵達目的地，請減速並注意安全';else if(nearD>100)msg=`目前偏離路線約 ${Math.round(nearD)} 公尺，請重新確認路線`;else if(navProgressIndex<pts.length-2){const base=navBearing(pts[navProgressIndex],pts[Math.min(navProgressIndex+1,pts.length-1)]);for(let j=navProgressIndex+1;j<Math.min(pts.length-1,navProgressIndex+25);j++){const diff=((navBearing(pts[j],pts[j+1])-base+540)%360)-180,d=navDistance(here,pts[j]);if(Math.abs(diff)>35&&d>25){msg=`約 ${Math.round(d)} 公尺後向${diff>0?'右':'左'}轉`;break;}}}
+ $('navInstruction').textContent=msg;if(msg.includes('轉')||msg.includes('抵達')||msg.includes('偏離'))navSpeak(msg);
+ if(destD<30){$('navInstruction').textContent='🏁 已抵達目的地！';navSpeak('已抵達目的地');stopInAppNavigation(false);return;}
+ if(Date.now()-navLastFollowAt>3500){navLastFollowAt=Date.now();map.panTo(here,{animate:true,duration:.35});}
+}
+function startInAppNavigation(){const route=activeNavRoute();if(!route||!route.geometry?.length||!lastDestination){toast('請先完成路線分析並選擇路線。');return;}if(!navigator.geolocation){toast('此裝置不支援 GPS 定位。');return;}if(!window.isSecureContext&&location.hostname!=='localhost'){toast('GPS 導航需要 HTTPS 網址，請使用 HTTPS 部署。');return;}if(navigationWatchId!==null)navigator.geolocation.clearWatch(navigationWatchId);navigationActive=true;navProgressIndex=0;lastNavAnnouncement='';navLastFollowAt=0;$('navLivePanel').classList.add('active');$('startNavigation').style.display='none';$('stopNavigation').style.display='inline-block';$('navigationHint').textContent='導航正在本 App 內執行，請保持頁面開啟並允許 GPS 定位。';$('navInstruction').textContent='正在取得 GPS 定位…';navigationWatchId=navigator.geolocation.watchPosition(updateInAppNavigation,e=>{$('navInstruction').textContent='GPS 定位失敗：'+e.message+'。請允許定位並確認 HTTPS。';toast('無法取得 GPS 定位，請檢查瀏覽器定位權限。');},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});toast('已在本 App 內開始 GPS 導航！');}
+function stopInAppNavigation(show=true){navigationActive=false;if(navigationWatchId!==null)navigator.geolocation.clearWatch(navigationWatchId);navigationWatchId=null;if(navigationMarker){map.removeLayer(navigationMarker);navigationMarker=null;}if(navigationAccuracy){map.removeLayer(navigationAccuracy);navigationAccuracy=null;}$('navLivePanel').classList.remove('active');$('startNavigation').style.display='inline-block';$('stopNavigation').style.display='none';$('navigationHint').textContent='導航已停止，規劃路線仍保留。';if(window.speechSynthesis)speechSynthesis.cancel();if(show)toast('已停止 App 內導航。');}
+
+function updateNavigationButton() {
+  const button = $("startNavigation");
+  if (!button) return;
+  const ready = currentRoutes.length > 0 && Boolean($("destination").value.trim());
+  button.disabled = !ready;
+  $("navigationHint").textContent = ready
+    ? "路線已準備完成。點擊後會直接在本 App 內啟動 GPS 導航。"
+    : "請先完成路線分析，接著即可在本 App 內開始導航。";
+}
+
+async function planFromCurrentLocation() {
+  const destination = $("destination").value.trim();
+  const waypoint = $("waypoint").value.trim();
+  if (!destination) {
+    toast("請先輸入目的地；起點會自動使用目前 GPS 位置。");
+    $("destination").focus();
+    return;
+  }
+  if (!navigator.geolocation) {
+    toast("此裝置不支援 GPS 定位。");
+    return;
+  }
+  if (!window.isSecureContext && location.hostname !== "localhost") {
+    toast("取得目前位置需要 HTTPS 網址，請使用 HTTPS 開啟網站。");
+    return;
+  }
+
+  const button = $("navigateFromHere");
+  button.disabled = true;
+  button.textContent = "📍 正在取得目前位置…";
+  $("mapStatusText").textContent = "正在取得 GPS 位置並規劃路線…";
+  try {
+    const position = await new Promise((resolve,reject) => {
+      navigator.geolocation.getCurrentPosition(resolve,reject,{
+        enableHighAccuracy:true, maximumAge:5000, timeout:20000
+      });
+    });
+    const start = [position.coords.latitude,position.coords.longitude];
+    const end = await geocode(destination);
+    const mode = getMode();
+    let routes;
+    if (waypoint) {
+      const mid = await geocode(waypoint);
+      const first = await getOSRMRoutes(start,mid,mode);
+      const second = await getOSRMRoutes(mid,end,mode);
+      routes = first.slice(0,2).map((r,i) => ({
+        ...r, id:i+1, name:`${t("recommended")} ${i+1}`,
+        geometry:r.geometry.concat(second[0].geometry),
+        distanceMeters:r.distanceMeters+second[0].distanceMeters,
+        durationSeconds:r.durationSeconds+second[0].durationSeconds
+      }));
+    } else {
+      routes = await getOSRMRoutes(start,end,mode);
+    }
+    currentRoutes = routes.map(route => ({...route,cost:estimateCost(route,mode)}));
+    lastOrigin = start;
+    lastDestination = end;
+    lastRouteSource = "osrm";
+    $("origin").value = "目前位置（GPS）";
+    sortRoutes();
+    selectedRouteId = currentRoutes[0].id;
+    drawRoutes(start,end);
+    renderRoutes();
+    selectRoute(selectedRouteId);
+    loadParkingLots(end);
+    $("mapStatusText").textContent = `目前位置（GPS） → ${destination}`;
+    updateNavigationButton();
+    // 直接進入持續 GPS 導航，不要求使用者再手動設定起點或按第二次。
+    startInAppNavigation();
+  } catch (error) {
+    console.error(error);
+    const message = error.code === 1 ? "定位權限遭拒，請在瀏覽器設定允許定位。" :
+      error.code === 3 ? "取得定位逾時，請確認 GPS 已開啟後重試。" : error.message;
+    $("mapStatusText").textContent = "目前位置導航失敗：" + message;
+    toast("目前位置導航失敗：" + message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "📍 從目前位置開始導航";
+  }
+}
+
+async function planTransferRoutes() {
+  const origin = $("origin").value.trim();
+  const destination = $("destination").value.trim();
+  const waypoint = $("waypoint").value.trim();
+  const box = $("transferResults");
+  if (!origin || !destination) { toast("請先輸入起點和終點"); return; }
+  const button = $("planTransfers");
+  button.disabled = true;
+  button.textContent = "正在查詢轉乘路線…";
+  box.innerHTML = '<p>正在向 Google Routes API 查詢真實大眾運輸資訊，請稍候…</p>';
+  try {
+    const routes = await getGoogleRoutes(origin,destination,waypoint,"transit");
+    if (!routes?.length) throw new Error("目前沒有取得可用的大眾運輸路線。");
+    const rankedRoutes = [...routes].sort((a,b) =>
+      (a.durationSeconds + a.transferCount * 8 * 60) -
+      (b.durationSeconds + b.transferCount * 8 * 60)
+    ).filter((route,index,all) => {
+      const signature = JSON.stringify((route.transitSteps || []).map(step => [step.kind,step.type,step.line,step.from,step.to,step.stopCount]));
+      return all.findIndex(candidate => JSON.stringify((candidate.transitSteps || []).map(step => [step.kind,step.type,step.line,step.from,step.to,step.stopCount])) === signature) === index;
+    });
+    box.innerHTML = rankedRoutes.map((route,index) => {
+      const steps = (route.transitSteps || []).map(step => {
+        if (step.line) {
+          const icon = /SUBWAY|METRO|MRT/i.test(step.type) ? "🚇" : /RAIL|TRAIN/i.test(step.type) ? "🚆" : "🚌";
+          return `<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)"><div style="font-size:20px">${icon}</div><div><strong>${escapeHTML(step.line)}</strong><div style="font-size:12px;color:var(--muted);margin-top:3px">${escapeHTML(step.from)} → ${escapeHTML(step.to)}</div>${step.headsign ? `<div style="font-size:12px;margin-top:3px">往 ${escapeHTML(step.headsign)}</div>` : ""}<div style="font-size:11px;color:var(--muted)">${step.stopCount} 站</div></div></div>`;
+        }
+        return `<div style="padding:8px 0;font-size:13px;border-bottom:1px solid var(--line)">🚶 步行接駁${step.instruction ? `：${escapeHTML(step.instruction)}` : ""}</div>`;
+      }).join("");
+      const fareText = route.fare == null ? "官方票價未由 Routes API 回傳" : `NT$ ${route.fare}`;
+      return `<div class="route-card" style="margin-top:10px"><h3>${index===0 ? "⭐ 最快／較方便：" : ""}轉乘方案 ${index+1}</h3><div class="route-info"><span>預估總時間</span><strong>${formatDuration(route.durationSeconds)}</strong></div><div class="route-info"><span>總距離</span><strong>${(route.distanceMeters/1000).toFixed(1)} 公里</strong></div><div class="route-info"><span>轉乘次數</span><strong>${route.transferCount} 次（${route.transitLegCount || 0} 段大眾運輸）</strong></div><div class="route-info"><span>費用</span><strong>${fareText}</strong></div><div class="route-note">資料來源：Google Routes API。沒有回傳票價時不自行推算，出發前請再次確認營運單位資訊。</div>${steps || '<p>路線服務未回傳詳細轉乘步驟。</p>'}</div>`;
+    }).join("");
+  } catch (error) {
+    box.innerHTML = `<p style="color:#c66">${escapeHTML(error.message)}<br><br>轉乘功能只顯示真實路線服務回傳的資料，請確認 Google Routes API 已啟用且金鑰有權限。</p>`;
+  } finally {
+    button.disabled = false;
+    button.textContent = "🔄 規劃轉乘路線";
+  }
+}
+
+async function planRoutes() {
+  const origin = $("origin").value.trim();
+  const destination = $("destination").value.trim();
+  const waypoint = $("waypoint").value.trim();
+  const mode = getMode();
+
+  if (!origin || !destination) {
+    toast(t("origin")+" / "+t("destination"));
+    return;
+  }
+
+  $("plan").disabled = true;
+  arrivalNotified = false;
+  if (arrivalWatchId !== null) { navigator.geolocation.clearWatch(arrivalWatchId); arrivalWatchId = null; }
+  $("arrivalAlertStatus").textContent = "路線更新後，請重新開啟 GPS 抵達提醒。";
+  $("mapStatusText").textContent = t("loading");
+  $("routeList").innerHTML = "";
+  currentRoutes = [];
+  selectedRouteId = null;
+  updateNavigationButton();
+
+  try {
+    const [start,end] = await Promise.all([
+      geocode(origin),
+      geocode(destination)
+    ]);
+    lastOrigin = start;
+    lastDestination = end;
+
+    let routes = null;
+    try {
+      routes = await getGoogleRoutes(origin,destination,waypoint,mode);
+    } catch (error) {
+      console.warn("Google Routes API unavailable:",error.message);
+      if (mode === "transit") throw error;
+    }
+
+    if (routes?.length) {
+      lastRouteSource = "google";
+    } else {
+      if (waypoint) {
+        const mid = await geocode(waypoint);
+        const first = await getOSRMRoutes(start,mid,mode);
+        const second = await getOSRMRoutes(mid,end,mode);
+        routes = first.slice(0,2).map((r,i) => ({
+          ...r,
+          id:i+1,
+          geometry:r.geometry.concat(second[0].geometry),
+          distanceMeters:r.distanceMeters+second[0].distanceMeters,
+          durationSeconds:r.durationSeconds+second[0].durationSeconds
+        }));
+      } else {
+        routes = await getOSRMRoutes(start,end,mode);
+      }
+      lastRouteSource = "osrm";
+    }
+
+    currentRoutes = routes.map(route => ({
+      ...route,
+      cost:estimateCost(route,mode)
+    }));
+    updateNavigationButton();
+
+    if (priority === "cheap") {
+      const budget = $("budget").value;
+      if (budget !== "unlimited") {
+        const within = currentRoutes.filter(r => r.cost <= Number(budget));
+        if (within.length) currentRoutes = within;
+      }
+    }
+
+    sortRoutes();
+    selectedRouteId = currentRoutes[0].id;
+    drawRoutes(start,end);
+    loadParkingLots(end);
+    renderRoutes();
+    selectRoute(selectedRouteId);
+    $("mapStatusText").textContent = `${t("origin")}：${origin} → ${t("destination")}：${destination}`;
+    saveCurrentRouteHistory();
+    if ($("autoRerouteToggle")?.checked) startAutoReroute();
+    else { stopAutoReroute(); rerouteEnabled = false; }
+    if (mode === "scooter") {
+      await checkRideWeather(false);
+      if (weatherCheckTimer) clearInterval(weatherCheckTimer);
+      weatherCheckTimer = setInterval(() => {
+        if (getMode() === "scooter" && currentRoutes.length) checkRideWeather(false);
+      }, 15 * 60 * 1000);
+    } else {
+      if (weatherCheckTimer) clearInterval(weatherCheckTimer);
+      rideWeatherMessage("目前不是機車模式；切換成機車並重新規劃路線即可啟用雨衣提醒。","neutral");
+      $("rideWeatherDetails").textContent = "";
+    }
+  } catch (error) {
+    console.error(error);
+    $("mapStatusText").textContent = t("routeError")+": "+error.message;
+    $("routeList").textContent = t("noRoute");
+    toast(t("routeError"));
+  } finally {
+    $("plan").disabled = false;
+  }
+}
+
+document.querySelectorAll(".user-mode-btn").forEach(btn => {
+  btn.addEventListener("click",() => setUserMode(btn.dataset.userMode));
+});
+
+// 依照目前偏好重新排序，並真正切換地圖上強調的路線
+function applyRoutePreference(showMessage = true) {
+  if (!currentRoutes.length) {
+    updatePriorityButtons();
+    return;
+  }
+
+  // sortRoutes 會依 fast / cheap / eco / balanced / safe 排序
+  sortRoutes();
+
+  // 關鍵修正：將排序後第一順位設為目前選取路線
+  selectedRouteId = currentRoutes[0].id;
+
+  // 重畫地圖，讓第一順位路線以較粗、較清楚的線條呈現
+  if (lastOrigin && lastDestination) {
+    drawRoutes(lastOrigin, lastDestination);
+  }
+
+  // 同步更新路線卡片、距離、時間、費用、抵達時間及預測資訊
+  selectRoute(selectedRouteId);
+  updateNavigationButton();
+
+  if (showMessage) {
+    const labels = {
+      fast: "最快抵達",
+      cheap: "最省錢",
+      eco: "最環保",
+      balanced: "AI 綜合",
+      safe: "優先安全"
+    };
+    toast(`已依「${labels[priority] || "AI 綜合"}」重新選取推薦路線`);
+  }
+}
+
+document.querySelectorAll("[data-priority]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    priority = btn.dataset.priority;
+    updatePriorityButtons();
+    applyRoutePreference(true);
+  });
+});
+
+document.querySelectorAll("[data-depart]").forEach(btn => {
+  btn.addEventListener("click",() => {
+    departure = btn.dataset.depart;
+    const chosen = currentRoutes.find(r => r.id === selectedRouteId);
+    if (chosen) $("metricArrival").textContent = getArrivalTime(chosen.durationSeconds);
+    document.querySelectorAll("[data-depart]").forEach(b => b.classList.toggle("active",b===btn));
+    if (getMode() === "scooter" && currentRoutes.length) checkRideWeather(false);
+  });
+});
+
+document.querySelectorAll("[data-forecast]").forEach(btn => {
+  btn.addEventListener("click",() => {
+    forecast = btn.dataset.forecast;
+    document.querySelectorAll("[data-forecast]").forEach(b => b.classList.toggle("active",b===btn));
+    renderForecast();
+  });
+});
+
+$("language-select").addEventListener("change",event => {
+  language = event.target.value;
+  localStorage.setItem("trafficLanguage",language);
+  translatePage();
+  toast(langName());
+});
+
+$("autoRerouteToggle").addEventListener("change",event => {
+  if (event.target.checked) startAutoReroute();
+  else { rerouteEnabled = false; stopAutoReroute(); setRerouteStatus("塞車自動切換已關閉。"); }
+});
+
+// ===== 動態產生公開網站 QR Code =====
+const qrModal = $("qrModal");
+
+$("qrOpenBtn").addEventListener("click", () => {
+  const qrBox = $("qrCode");
+  const publicUrl = window.location.origin + window.location.pathname;
+
+  qrBox.innerHTML = "";
+
+  $("qrPublicUrl").href = publicUrl;
+  $("qrPublicUrl").textContent = publicUrl;
+
+  if (typeof QRCode !== "undefined") {
+    new QRCode(qrBox, {
+      text: publicUrl,
+      width: 280,
+      height: 280,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  } else {
+    qrBox.textContent = "QR Code 載入失敗，請確認網路連線後重新整理。";
+  }
+
+  qrModal.classList.add("show");
+  $("qrCloseBtn").focus();
+});
+function closeQrModal() {
+  qrModal.classList.remove("show");
+  $("qrOpenBtn").focus();
+}
+$("qrCloseBtn").addEventListener("click", closeQrModal);
+qrModal.addEventListener("click", event => {
+  if (event.target === qrModal) closeQrModal();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && qrModal.classList.contains("show")) closeQrModal();
+});
+
+$("plan").addEventListener("click",planRoutes);
+$("planTransfers").addEventListener("click",planTransferRoutes);
+$("navigateFromHere").addEventListener("click",planFromCurrentLocation);
+$("startNavigation").addEventListener("click",startInAppNavigation);
+$("stopNavigation").addEventListener("click",()=>stopInAppNavigation(true));
+$("navRecenter").addEventListener("click",()=>{if(navCurrentPosition)map.setView(navCurrentPosition,17);else toast("尚未取得 GPS 位置。");});
+$("navVoice").addEventListener("click",()=>{navigationVoice=!navigationVoice;$("navVoice").textContent=navigationVoice?"🔊 語音提示：開啟":"🔇 語音提示：關閉";if(!navigationVoice&&window.speechSynthesis)speechSynthesis.cancel();});
+$("destination").addEventListener("input",updateNavigationButton);
+$("checkRideWeather").addEventListener("click",() => checkRideWeather(true));
+$("enableArrivalAlert").addEventListener("click",enableArrivalTracking);
+$("sortRoutes").addEventListener("change", () => {
+  if (!currentRoutes.length) return;
+  // 使用者手動更改比較排序時，也同步切換地圖上的第一順位路線
+  sortRoutes();
+  selectedRouteId = currentRoutes[0].id;
+  if (lastOrigin && lastDestination) drawRoutes(lastOrigin, lastDestination);
+  selectRoute(selectedRouteId);
+});
+$("zoomIn").addEventListener("click",() => map.zoomIn());
+$("zoomOut").addEventListener("click",() => map.zoomOut());
+$("resetMap").addEventListener("click",() => {
+  clearMap();
+  map.setView([23.7,120.9],8);
+  $("parkingStatus").textContent = "規劃路線後，自動搜尋目的地 5 公里內的停車場，並盡可能顯示即時剩餘車位。";
+});
+$("swapPoints").addEventListener("click", swapOriginDestination);
+$("saveHome").addEventListener("click", saveHomeAddress);
+$("goHome").addEventListener("click", goHome);
+$("themeToggle").addEventListener("click", () => setTheme(!document.body.classList.contains("dark-mode")));
+$("fullscreenMap").addEventListener("click", toggleFullscreenMap);
+$("clearHistory").addEventListener("click", () => {
+  if (!getRouteHistory().length) { toast("目前沒有歷史紀錄"); return; }
+  if (confirm("確定要清除全部路線歷史紀錄嗎？")) { localStorage.removeItem(HISTORY_KEY); renderRouteHistory(); toast("歷史紀錄已清除"); }
+});
+// 無障礙顯示設定：只影響目前瀏覽器，不會上傳個人資料。
+const fontToggle = $("fontToggle");
+const contrastToggle = $("contrastToggle");
+if (localStorage.getItem("trafficLargeText") === "1") document.body.classList.add("large-text");
+if (localStorage.getItem("trafficHighContrast") === "1") document.body.classList.add("high-contrast");
+fontToggle.setAttribute("aria-pressed", String(document.body.classList.contains("large-text")));
+contrastToggle.setAttribute("aria-pressed", String(document.body.classList.contains("high-contrast")));
+fontToggle.addEventListener("click", () => {
+  const enabled = document.body.classList.toggle("large-text");
+  localStorage.setItem("trafficLargeText", enabled ? "1" : "0");
+  fontToggle.setAttribute("aria-pressed", String(enabled));
+  fontToggle.textContent = enabled ? "A− 一般字體" : "A+ 大字體";
+});
+contrastToggle.addEventListener("click", () => {
+  const enabled = document.body.classList.toggle("high-contrast");
+  localStorage.setItem("trafficHighContrast", enabled ? "1" : "0");
+  contrastToggle.setAttribute("aria-pressed", String(enabled));
+  contrastToggle.textContent = enabled ? "◑ 一般對比" : "◐ 高對比";
+});
+if (document.body.classList.contains("large-text")) fontToggle.textContent = "A− 一般字體";
+if (document.body.classList.contains("high-contrast")) contrastToggle.textContent = "◑ 一般對比";
+
+renderRouteHistory();
+updateNavigationButton();
+$("homeAddress").value = localStorage.getItem("trafficHomeAddress") || "";
+setTheme(localStorage.getItem("trafficTheme") === "dark");
+
+initMap();
+
+if (!LANGUAGE_NAMES[language]) language = "zh-TW";
+$("language-select").value = language;
+$("foreigner-language-box").style.display = "block";
+if (userMode === "student") {
+  priority = "cheap";
+  $("budget").value = "50";
+  document.querySelector('input[name="mode"][value="transit"]').checked = true;
+} else if (userMode === "worker") {
+  priority = "fast";
+  $("budget").value = "200";
+  document.querySelector('input[name="mode"][value="car"]').checked = true;
+}
+translatePage();
+updatePriorityButtons();
+</script>
+</body>
+</html>
