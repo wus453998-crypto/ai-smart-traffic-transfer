@@ -10,7 +10,7 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(__dirname, {
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith("service-worker.js") || filePath.endsWith("manifest.json")) {
+    if (filePath.endsWith("index.html") || filePath.endsWith("service-worker.js") || filePath.endsWith("manifest.json")) {
       res.setHeader("Cache-Control", "no-cache");
     }
   }
